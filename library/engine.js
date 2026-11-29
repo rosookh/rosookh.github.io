@@ -577,7 +577,7 @@ function route(){
   S = null; noteWhere();
   ({ '': home, builder, duel, share, mistakes, mastery, daily, path, speed, riddle, resume,
      s: () => sharedIntro(arg), q: () => singleQ(decodeURIComponent(arg || '')), strengthen: () => strengthen(arg),
-     lesson: () => lessonQuiz(decodeURIComponent(arg || '')), learn: () => learn(decodeURIComponent(arg || '')), exam: () => examUI(arg), wheel, who: () => whoStart(5) }[r] || home)();
+     lesson: () => lessonQuiz(decodeURIComponent(arg || '')), learn: () => learn(decodeURIComponent(arg || '')), exam: () => examUI(arg), wheel, who: () => whoStart(5), glossary, cards, sum: () => summary(arg) }[r] || home)();
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
@@ -864,6 +864,8 @@ function home(){
     el('a', { class:'rz-list-btn', href:'#/wheel' }, el('span', { class:'rz-ic', html:icon('wheel') }), el('span', { class:'grow' }, el('b', {}, 'دولاب التجويد'), el('span', { class:'rz-meta' }, 'أدِره واختبر نفسك في الباب الذي يقف عليه')), el('span', { class:'chev', html:icon('chev') })),
     el('a', { class:'rz-list-btn', href:'#/builder' }, el('span', { class:'rz-ic', html:icon('sliders') }), el('span', { class:'grow' }, el('b', {}, 'صمّم اختبارك'), el('span', { class:'rz-meta' }, CUS.sel.length ? `محفوظ: ${plural(CUS.sel.length, ['درس واحد', 'درسان', 'دروس', 'درسًا'])}` : 'من الدروس التي وصلت إليها')), el('span', { class:'chev', html:icon('chev') })),
     el('a', { class:'rz-list-btn', href:'#/share' }, el('span', { class:'rz-ic', html:icon('share') }), el('span', { class:'grow' }, el('b', {}, 'للمعلّم: شارك اختبارًا'), el('span', { class:'rz-meta' }, 'رابط بالأسئلة نفسها للجميع')), el('span', { class:'chev', html:icon('chev') })),
+    el('a', { class:'rz-list-btn', href:'#/cards' }, el('span', { class:'rz-ic', html:icon('book') }), el('span', { class:'grow' }, el('b', {}, 'بطاقات حفظ المصطلحات'), el('span', { class:'rz-meta' }, 'المصطلح على وجه والتعريف على الظهر')), el('span', { class:'chev', html:icon('chev') })),
+    el('a', { class:'rz-list-btn', href:'#/glossary' }, el('span', { class:'rz-ic', html:icon('grid') }), el('span', { class:'grow' }, el('b', {}, 'المصطلحات'), el('span', { class:'rz-meta' }, 'كل تعريفات التجويد في مكان واحد')), el('span', { class:'chev', html:icon('chev') })),
     el('a', { class:'rz-list-btn', href:'#/mastery' }, el('span', { class:'rz-ic', html:icon('grid') }), el('span', { class:'grow' }, el('b', {}, 'خريطة إتقاني'), el('span', { class:'rz-meta' }, 'أين وصلت في كل درس')), el('span', { class:'chev', html:icon('chev') })));
 }
 
@@ -1109,6 +1111,40 @@ function mk(t){ // tiny markup: **bold**, ==wine==, ++green++, ﴿…﴾ in the 
   const esc = String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   return esc.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/==(.+?)==/g, '<b class="lw">$1</b>').replace(/\+\+(.+?)\+\+/g, '<b class="lg">$1</b>').replace(/﴿([^﴾]+)﴾/g, '<span class="lq">﴿$1﴾</span>').replace(/\n/g, '<br>');
 }
+const GL = (typeof GLOSS !== 'undefined') ? GLOSS : {}, SUMS = (typeof LSUM !== 'undefined') ? LSUM : {};
+const GL_TERMS = Object.keys(GL).sort((x, y) => y.length - x.length);
+const TCOL = ['tc1', 'tc2', 'tc3', 'tc4'];
+function treeNode(n, cls){ n = typeof n === 'string' ? { t:n } : n; return el('div', { class:'ltn ' + (cls || '') }, el('span', { html:mk(n.t) }), n.s ? el('small', { html:mk(n.s) }) : ''); }
+function treeBlock(t){ // {t, s, c:[{t, s, c:[leaf…]}], col}
+  const kids = t.c || [], col = t.col || kids.length > 4;
+  return el('div', { class:'ltree' + (col ? ' col' : '') }, treeNode(t, 'root'), col ? '' : el('div', { class:'lstem' }),
+    el('div', { class:'lkids', style: kids.length === 2 && !col ? '--e:25%' : kids.length === 3 && !col ? '--e:17%' : '' }, kids.map((k, i) => { k = typeof k === 'string' ? { t:k } : k;
+      return el('div', { class:'lkid' }, treeNode(k, TCOL[i % 4]), k.c && k.c.length ? el('div', { class:'lleaf' }, k.c.map(x => { x = typeof x === 'string' ? { t:x } : x;
+        return el('div', { class:x.h ? 'h' : '' }, el('span', { html:mk(x.t) }), x.s ? el('small', { html:mk(x.s) }) : ''); })) : ''); })));
+}
+const MCOL = ['var(--ocean)', 'var(--wine)', 'var(--sage)', 'var(--accent)', 'var(--primary)', 'var(--accent-ink)', 'var(--line-strong)'];
+function mapBlock(m){ // {t, c:[[title, sub]…]}
+  const n = m.c.length, box = el('div', { class:'lmap', style:'--h:' + (n > 5 ? 390 : 350) + 'px' }), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  box.append(svg, el('div', { class:'lhub', html:mk(m.t) }));
+  m.c.forEach(([t, sub], j) => { const a = -Math.PI / 2 + j * 2 * Math.PI / n, x = 50 + 33 * Math.cos(a), y = 50 + 41 * Math.sin(a), c = MCOL[j % MCOL.length];
+    const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    [['x1', '50%'], ['y1', '50%'], ['x2', x + '%'], ['y2', y + '%'], ['stroke', c], ['stroke-width', '2.5'], ['stroke-linecap', 'round'], ['stroke-dasharray', '1 6']].forEach(([k, v]) => ln.setAttribute(k, v));
+    svg.append(ln); box.append(el('div', { class:'lbub', style:`left:${x}%;top:${y}%;border-color:${c}` }, el('span', { html:mk(t) }), sub ? el('small', { html:mk(sub) }) : '')); });
+  return box;
+}
+function mnBlock(m){ // {w:'يرملون', l:[[letter, example]…]}: letters light up one by one, tap one to see its example
+  const show = el('div', { class:'lmx' }, el('span', { class:'rz-meta' }, 'اضغط على حرف لترى مثاله')), row = el('div', { class:'ls' });
+  const btns = m.l.map(([L, ex], i) => el('button', { type:'button', on:{ click:() => pick(i) } }, L));
+  function pick(i){ btns.forEach((b, j) => b.classList.toggle('on', j === i)); show.innerHTML = mk(m.l[i][1]); }
+  row.append(...btns); let i = 0; const tick = () => { if(!row.isConnected) return; if(i < btns.length){ pick(i++); setTimeout(tick, 1100); } }; setTimeout(tick, 700);
+  return el('div', { class:'lmn' }, m.w ? el('div', { class:'rz-meta' }, 'تجمعها: «' + m.w + '»') : '', row, show);
+}
+function imgBlock(id, cap){ // a makhraj picture from the makharij page; ▶ plays its video when there is one
+  const box = el('div', { class:'limg' }), img = el('img', { src:'../makharij/img/' + id + '.webp', alt:cap || '', loading:'lazy' });
+  box.append(img, cap ? el('div', { class:'cap' }, cap) : '');
+  if(id !== 'm28' && id !== 'rest') box.append(el('button', { type:'button', class:'rz-link small', on:{ click:e => { const v = el('video', { src:'../makharij/mov/' + id + '.mp4', controls:'', autoplay:'', playsinline:'', muted:'' }); img.replaceWith(v); e.target.remove(); } } }, '▶ شاهد الحركة'));
+  return box;
+}
 function cardBlock(b){
   if(typeof b === 'string') return el('p', { class:'lp', html:mk(b) });
   if(b.q) return el('div', { class:'lex' }, el('div', {}, el('span', { class:'lqq', html:mk(b.q) }), b.n ? el('small', {}, b.n) : ''), b.r ? audioBtn(b.r) : '');
@@ -1119,35 +1155,172 @@ function cardBlock(b){
   if(b.poem) return el('div', { class:'lpoem' }, b.poem.map(v => el('div', { class:'lv' }, v.map(h => el('span', {}, h)))));
   if(b.tip) return el('div', { class:'lwarn' }, el('span', { class:'w t' }, '!'), el('p', { html:mk(b.tip) }));
   if(b.tbl) return el('table', { class:'ltbl' }, b.tbl.map((r, i) => el('tr', {}, r.map(c => el(i ? 'td' : 'th', { html:mk(c) })))));
+  if(b.tree) return treeBlock(b.tree);
+  if(b.map) return mapBlock(b.map);
+  if(b.mn) return mnBlock(b.mn);
+  if(b.img) return imgBlock(b.img, b.cap);
+  if(b.imgs) return el('div', { class:'limgs' }, b.imgs.map(([id, cap]) => el('figure', {}, el('img', { src:'../makharij/img/' + id + '.webp', alt:cap, loading:'lazy' }), el('figcaption', {}, cap))));
   return '';
 }
-function learn(key, k = 0){
+/* card type: colour and icon on the tag */
+function cardType(c){
+  const B = c.b || [];
+  if(c.quick) return ['t-q', '⚡'];
+  if(c.k === 'warn') return ['warn', '⚠'];
+  if(c.k === 'mush') return ['mush', '🔎'];
+  if(B.some(x => x && x.tree)) return ['t-tree', '🌳'];
+  if(B.some(x => x && x.map)) return ['t-map', '🧠'];
+  if(B.some(x => x && (x.q || x.img || x.imgs))) return ['t-ex', '📖'];
+  return ['', '📘'];
+}
+/* glossary: the first time a term appears in a card it is underlined; tapping it shows the definition */
+const GL_RE = GL_TERMS.length ? new RegExp('(^|[^\\u0621-\\u064A])([وفبلك]?)(' + GL_TERMS.filter(t => !GL[t].nl).join('|') + ')(?![\\u064B-\\u0652\\u0670]*[\\u0621-\\u064A])') : null;
+function glTerm(w){ w = w.replace(/^ال/, ''); return GL_TERMS.find(t => t.replace(/^ال/, '') === w); }
+function glossLink(root){
+  if(!GL_RE) return; const used = new Set();
+  root.querySelectorAll('.lp, .lbox, .lwarn p, .lol li').forEach(box => {
+    const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, { acceptNode:n => n.parentElement.closest('.lq,.lqq,.lgl,a,button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    const nodes = []; while(walk.nextNode()) nodes.push(walk.currentNode);
+    nodes.forEach(node => { const m = node.data.match(GL_RE); if(!m) return; const term = glTerm(m[3]); if(!term || used.has(term)) return; used.add(term);
+      const at = m.index + m[1].length + m[2].length, rest = node.splitText(at); rest.splitText(m[3].length);
+      const sp = el('span', { class:'lgl', role:'button', tabindex:'0', on:{ click:() => glossSheet(term) } }, rest.data); rest.replaceWith(sp); });
+  });
+}
+function glossSheet(term){
+  RZ.sheet((box, close) => { box.append(el('b', { style:'font-size:22px' }, term), el('p', { style:'margin:0;font-size:16px;line-height:1.9', html:mk(GL[term].d) }),
+    el('div', { class:'rz-between' }, el('a', { class:'rz-link', href:'#/glossary', on:{ click:close } }, 'كل المصطلحات'), el('a', { class:'rz-link', href:'#/cards', on:{ click:close } }, 'احفظها بالبطاقات ←')),
+    el('button', { type:'button', class:'rz-btn pri block', on:{ click:close } }, 'تمام')); });
+}
+/* a quick question inside the lesson, after the third card */
+function quickQ(key){
+  const [id, li] = key.split(':'), t = LESSONS[id].t, qs = BANK[id].questions.filter((q, i) => t[i] === +li && !q.ctx && q.a.length < 80);
+  return qs.length ? qs[Math.floor(Math.random() * qs.length)] : null;
+}
+function lessonCards(key){
+  const cards = LT[key].slice();
+  if(cards.length >= 4){ const q = quickQ(key); if(q) cards.splice(3, 0, { quick:q, g:'سؤال سريع', h:'هل فهمت؟' }); }
+  return cards;
+}
+const LCARDS = {};
+function quickBlock(q){
+  const opts = shuffle([q.a, ...q.w]), out = el('div', { class:'lmx rz-meta', style:'min-height:0' });
+  const box = el('div', { class:'qopts' });
+  opts.forEach(o => box.append(el('button', { type:'button', on:{ click:e => { if(box.dataset.done) return; box.dataset.done = 1;
+    [...box.children].forEach(b => { if(b.textContent === q.a) b.classList.add('ok'); }); if(o !== q.a) e.currentTarget.classList.add('no');
+    out.innerHTML = (o === q.a ? '<b style="color:var(--good)">أحسنت!</b> ' : '<b style="color:var(--bad)">ليس تمامًا.</b> ') + mk(q.e || ''); } } }, o)));
+  return el('div', { class:'lquick' }, el('p', { class:'lp', html:mk(q.q + (q.big ? ' ' + q.big : '')) }), box, out);
+}
+function cardEl(c){
+  const [tcls, ic] = cardType(c);
+  const card = el('section', { class:'lcard' }, el('span', { class:'ltag ' + tcls }, ic + ' ' + (c.g || '')), el('h2', { class:'lh' }, c.h),
+    c.quick ? quickBlock(c.quick) : (c.b || []).map(cardBlock), el('div', { class:'lshade' }));
+  if(!c.quick) glossLink(card);
+  return card;
+}
+function learn(key, k = 0, dir = 0){
   if(!LES_NAME[key]) return home();
   if(!hasCards(key)) return lessonQuiz(key);
-  const cards = LT[key], id = key.split(':')[0], li = +key.split(':')[1], n = LESSONS[id].ls.length;
+  const cards = LCARDS[key] || (LCARDS[key] = lessonCards(key)), id = key.split(':')[0], li = +key.split(':')[1], n = LESSONS[id].ls.length;
   k = Math.max(0, Math.min(cards.length - 1, k));
+  const old = dir ? app.querySelector('.lstage>.lcard:not(.turn-out)') : null, oldH = old ? old.offsetHeight : 0, oldClone = old ? old.cloneNode(true) : null;
   app.innerHTML = '';
-  const c = cards[k];
+  const c = cards[k], lastLes = li === n - 1, sum = lastLes && SUMS[id];
   const steps = el('div', { class:'lsteps' }, cards.map((_, i) => el('i', { class: i <= k ? 'on' : '' })));
-  const card = el('section', { class:'lcard' },
-    el('span', { class:'ltag ' + (c.k || '') }, c.g || ''), el('h2', { class:'lh' }, c.h),
-    (c.b || []).map(cardBlock));
+  const card = cardEl(c);
   const nav = el('div', { class:'lnav' },
-    k > 0 ? el('button', { type:'button', class:'rz-btn', on:{ click:() => learn(key, k - 1) } }, '→ السابق') : '',
-    k < cards.length - 1 ? el('button', { type:'button', class:'rz-btn pri', on:{ click:() => learn(key, k + 1) } }, 'التالي ←')
+    k > 0 ? el('button', { type:'button', class:'rz-btn', on:{ click:() => learn(key, k - 1, -1) } }, '→ السابق') : '',
+    k < cards.length - 1 ? el('button', { type:'button', class:'rz-btn pri', on:{ click:() => learn(key, k + 1, 1) } }, 'التالي ←')
       : el('button', { type:'button', class:'rz-btn pri', on:{ click:() => lessonQuiz(key, true) } }, '✍️ جرّب الأسئلة'));
-  card.append(nav);
+  card.insertBefore(nav, card.querySelector('.lshade'));
+  if(k === cards.length - 1 && sum) card.insertBefore(el('a', { class:'rz-btn block', style:'margin-top:8px', href:'#/sum/' + id }, '🗺️ ملخّص الباب'), card.querySelector('.lshade'));
+  const stage = el('div', { class:'lstage' }, card);
   app.append(topBar(LES_NAME[key], '#/path'),
     el('div', { class:'rz-meta', style:'margin:-6px 0 0' }, short(BANK[id].title) + '، الدرس ' + AR(li + 1) + ' من ' + AR(n)),
     el('div', { class:'lmode' }, el('span', { class:'on' }, '📖 اقرأ'), el('button', { type:'button', on:{ click:() => lessonQuiz(key, true) } }, '✍️ جرّب')),
-    steps, LREVIEW && k === 0 ? el('div', { class:'lrev' }, '🛈 هذا الشرح جديد وقيد المراجعة.') : '', card,
+    steps, LREVIEW && k === 0 ? el('div', { class:'lrev' }, '🛈 هذا الشرح جديد وقيد المراجعة.') : '', stage,
     el('button', { type:'button', class:'rz-link small lnote', on:{ click:() => RZ.note('شرح «' + LES_NAME[key] + '»، البطاقة ' + AR(k + 1) + ': ' + (c.h || ''), { 'رقم البطاقة': key + ':' + k }, 'خطأ في سؤال أو شرح') } }, '✎ ملاحظة على هذه البطاقة'));
+  // turn the page like a book: forward = the old page turns away; back = the earlier page turns in over it
+  if(oldClone){ stage.style.minHeight = Math.max(oldH, card.offsetHeight) + 'px';
+    if(dir > 0){ oldClone.classList.add('turn-out'); stage.append(oldClone); setTimeout(() => { oldClone.remove(); stage.style.minHeight = ''; }, 680); }
+    else { card.replaceWith(oldClone); stage.append(card); card.classList.add('turn-in'); setTimeout(() => { oldClone.replaceWith(card); card.classList.remove('turn-in'); stage.style.minHeight = ''; }, 680); } }
   // swipe: left = next (RTL reading), right = previous
   let x0 = null;
-  card.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive:true });
-  card.addEventListener('touchend', e => { if(x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
-    if(dx < -60 && k < cards.length - 1) learn(key, k + 1); else if(dx > 60 && k > 0) learn(key, k - 1); }, { passive:true });
+  stage.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive:true });
+  stage.addEventListener('touchend', e => { if(x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if(dx < -60 && k < cards.length - 1) learn(key, k + 1, 1); else if(dx > 60 && k > 0) learn(key, k - 1, -1); }, { passive:true });
   scrollTo(0, 0);
+}
+/* «راجع الشرح» after a wrong answer: the card of the lesson that best matches the question */
+const AW = w => w.replace(/[ً-ْٰ]/g, '').replace(/^(وال|بال|فال|كال|لل|ال)/, '').replace(/[ةه]$/, '');
+function bestCard(q){
+  const cards = LT[q.les]; if(!cards) return -1;
+  const words = new Set((String(q.q || '') + ' ' + (q.ans || '') + ' ' + (q.e || '')).split(/[^ء-يً-ْ]+/).map(AW).filter(w => w.length > 2));
+  let best = 0, bi = 0;
+  cards.forEach((c, i) => { const txt = JSON.stringify(c), cw = new Set(txt.split(/[^ء-يً-ْ]+/).map(AW)); let sc = 0; words.forEach(w => { if(cw.has(w)) sc++; }); if(sc > best){ best = sc; bi = i; } });
+  return bi;
+}
+function reviewSheet(q){
+  const i = bestCard(q); if(i < 0) return;
+  RZ.sheet((box, close) => { const c = LT[q.les][i], card = cardEl(c); card.style.minHeight = '0'; card.style.boxShadow = 'none';
+    box.append(el('span', { class:'rz-meta' }, 'من درس «' + LES_NAME[q.les] + '»'), card,
+      el('div', { class:'rz-between' }, el('button', { type:'button', class:'rz-link', on:{ click:() => { close(); saveResume(); go('#/learn/' + encodeURIComponent(q.les)); } } }, 'افتح الدرس كاملًا'),
+        el('button', { type:'button', class:'rz-btn pri', on:{ click:close } }, 'رجوع للسؤال'))); });
+}
+/* ملخّص الباب: mind map + five points to keep; printable */
+function summary(id){
+  const S0 = SUMS[id]; if(!S0 || !BANK[id]) return home();
+  app.innerHTML = '';
+  const card = el('section', { class:'lcard lsum', style:'min-height:0' }, el('span', { class:'ltag t-map' }, '🗺️ ملخّص الباب'), el('h2', { class:'lh' }, short(BANK[id].title)),
+    S0.map ? mapBlock(S0.map) : '', S0.tree ? treeBlock(S0.tree) : '', el('h3', { class:'rz-h', style:'margin:8px 0 0' }, 'خمس نقاط للحفظ'),
+    el('ol', { class:'pts' }, S0.pts.map(x => el('li', {}, el('span', { html:mk(x) })))));
+  glossLink(card);
+  app.append(topBar('ملخّص الباب', '#/path'), card,
+    el('div', { class:'rz-between', style:'margin-top:12px;gap:10px' }, el('button', { type:'button', class:'rz-btn', style:'flex:1', on:{ click:() => sumPrint(id) } }, '🖨️ اطبعه'),
+      el('button', { type:'button', class:'rz-btn pri', style:'flex:1', on:{ click:() => finalExam(id) } }, '🏆 اختبار ختام الباب')),
+    el('a', { class:'rz-link', href:'#/cards', style:'display:block;text-align:center;margin-top:10px' }, 'احفظ مصطلحات الباب بالبطاقات ←'));
+  scrollTo(0, 0);
+}
+function sumPrint(id){
+  const S0 = SUMS[id], old = document.getElementById('sumprint'); if(old) old.remove();
+  const box = el('div', { id:'sumprint', style:'display:none;padding:10mm;font-family:var(--f-ui)' }, el('h1', { style:'font-size:20pt;margin:0 0 4mm' }, 'ملخّص: ' + short(BANK[id].title)),
+    S0.map ? mapBlock(S0.map) : '', S0.tree ? treeBlock(S0.tree) : '', el('h2', {}, 'خمس نقاط للحفظ'), el('ol', { class:'lsum pts' }, S0.pts.map(x => el('li', {}, el('span', { html:mk(x) })))), el('p', { style:'color:#777;font-size:10pt' }, 'تطبيق «رسوخ»: rosookh.github.io'));
+  document.body.append(box); document.body.classList.add('printing-sum');
+  setTimeout(() => { print(); document.body.classList.remove('printing-sum'); box.remove(); }, 300);
+}
+/* المصطلحات */
+function glossary(){
+  app.innerHTML = '';
+  const q = el('input', { class:'rz-input', type:'search', placeholder:'ابحث عن مصطلح' }), list = el('div', {});
+  const draw = () => { const f = AW(q.value.trim()); list.innerHTML = '';
+    ALL_IDS.forEach(id => { const ts = GL_TERMS.filter(t => GL[t].ch === id && (!f || AW(t).includes(f))).sort((a, b) => a.localeCompare(b, 'ar')); if(!ts.length) return;
+      list.append(el('h3', { class:'rz-h' }, short(BANK[id].title)), ...ts.map(t => el('div', { class:'gl-item' }, el('b', {}, t), el('p', { html:mk(GL[t].d) })))); }); };
+  q.addEventListener('input', draw); draw();
+  app.append(topBar('المصطلحات', '#/'), el('p', { class:'rz-meta', style:'margin:0 0 8px' }, plural(GL_TERMS.length, ['مصطلح واحد', 'مصطلحان', 'مصطلحات', 'مصطلحًا']) + ' من أبواب التجويد. وفي الشرح: اضغط على أي مصطلح مسطّر لترى تعريفه.'),
+    q, el('a', { class:'rz-btn pri block', href:'#/cards', style:'margin:10px 0' }, '🃏 احفظها بالبطاقات'), list);
+}
+/* بطاقات الحفظ: term on the front, definition on the back; the ones you forget come back sooner (Leitner boxes) */
+const FC_KEY = 'rz-cards', FC_GAP = [0, 1, 3, 7, 16, 35];
+function fcDue(){ const st = ls.get(FC_KEY, {}), now = Date.now(), R = new Set(reachedIds());
+  const pool = GL_TERMS.filter(t => R.has(GL[t].ch));
+  const due = pool.filter(t => !st[t] || st[t].due <= now).sort((a, b) => (st[a] ? st[a].due : 0) - (st[b] ? st[b].due : 0));
+  return { st, due, pool }; }
+function cards(){
+  app.innerHTML = '';
+  const { st, due, pool } = fcDue(), deck = due.slice(0, 10); let i = 0, known = 0;
+  const top = topBar('بطاقات الحفظ', '#/'), body = el('div', {});
+  app.append(top, el('p', { class:'rz-meta', style:'margin:0' }, 'اقرأ المصطلح، وتذكّر تعريفه، ثم اقلب البطاقة. ما لا تعرفه يعود إليك قريبًا، وما تعرفه يبتعد.'), body);
+  const next = () => { body.innerHTML = '';
+    if(i >= deck.length){ body.append(el('section', { class:'rz-card', style:'text-align:center;margin-top:14px' }, el('div', { style:'font-size:42px' }, deck.length ? '🎉' : '✅'),
+      el('b', {}, deck.length ? 'عرفت ' + AR(known) + ' من ' + AR(deck.length) : 'لا بطاقات مستحقة الآن'),
+      el('p', { class:'rz-meta' }, 'في الدروس التي وصلت إليها ' + plural(pool.length, ['مصطلح واحد', 'مصطلحان', 'مصطلحات', 'مصطلحًا']) + '، وتعود البطاقات حسب حفظك.'),
+      el('a', { class:'rz-btn pri block', href:'#/glossary' }, 'كل المصطلحات'))); return; }
+    const t = deck[i], fc = el('div', { class:'fc' }, el('div', { class:'in' }, el('div', { class:'face' }, el('span', { class:'rz-meta' }, short(BANK[GL[t].ch].title)), el('div', { class:'term' }, t), el('span', { class:'rz-meta', style:'margin-top:14px' }, 'اضغط لتقلب')),
+      el('div', { class:'face back' }, el('div', { class:'def', html:mk(GL[t].d) }))));
+    const rate = ok => { const e = st[t] || { box:0 }; e.box = ok ? Math.min(FC_GAP.length - 1, e.box + 1) : 0; e.due = Date.now() + FC_GAP[e.box] * DAY + (ok ? 0 : 6e5); st[t] = e; ls.set(FC_KEY, st); if(ok) known++; i++; next(); };
+    const btns = el('div', { class:'rz-between', style:'gap:10px;visibility:hidden' }, el('button', { type:'button', class:'rz-btn', style:'flex:1', on:{ click:() => rate(false) } }, '↺ لم أعرفها'), el('button', { type:'button', class:'rz-btn pri', style:'flex:1', on:{ click:() => rate(true) } }, '✓ عرفتها'));
+    fc.addEventListener('click', () => { fc.classList.toggle('flip'); btns.style.visibility = 'visible'; });
+    body.append(el('div', { class:'rz-meta', style:'margin-top:10px' }, AR(i + 1) + ' من ' + AR(deck.length)), fc, btns); };
+  next();
 }
 
 /* ---------- تحدّي اليوم ---------- */
@@ -1465,7 +1638,8 @@ function finish(ok, sel, timeout){
   if(canShareQ(q)) links.prepend(el('button', { type:'button', class:'rz-link small', on:{ click:() => shareQ(q) } }, 'شارك السؤال'));
   inner.append(el('div', { class:'t' }, ok ? 'أحسنت، إجابة صحيحة' + (gain ? ' · +' + AR(gain) : '') : timeout ? 'انتهى الوقت' : showAns ? 'الإجابة الصحيحة: ' + q.ans : 'إجابة غير صحيحة'),
     q.e ? el('div', { class:'fbe' }, q.e) : '',
-    !ok && q.les && LES_NAME[q.les] ? el('div', { class:'rz-meta' }, 'الدرس: ' + LES_NAME[q.les] + ' · ستجده في آخر الاختبار لتتدرّب عليه') : '',
+    !ok && q.les && LES_NAME[q.les] ? el('div', { class:'rz-meta' }, 'الدرس: ' + LES_NAME[q.les] + '، ستجده في آخر الاختبار لتتدرّب عليه') : '',
+    !ok && q.les && hasCards(q.les) ? el('button', { type:'button', class:'rz-btn block', on:{ click:() => reviewSheet(q) } }, '📖 راجع الشرح') : '',
     heartsOut ? el('div', { class:'t' }, 'انتهت القلوب الثلاثة') : '',
     next, links);
   fitAction();
@@ -1588,6 +1762,7 @@ function path(){
       });
       /* all lessons of the chapter crowned → the chapter's title shows on the final node (bold), «اختبار ختام الباب» under it */
       const allCrown = LESSONS[id].ls.every((_, li) => (save.les[id + ':' + li] || 0) >= 3), TT = allCrown && (RZ.TITLES || []).find(t => t.ch === id);
+      if(SUMS[id]) wrap.append(el('a', { class:'pnode', style:'--x:2', href:'#/sum/' + id }, el('span', { class:'disc' }, '🗺️'), el('span', { class:'pl' }, 'ملخّص الباب')));
       wrap.append(el('button', { type:'button', class:'pnode final' + (save.gold[id] ? ' crown' : '') + (TT ? ' titled' : ''), style:'--x:1', on:{ click:() => finalExam(id) } },
         el('span', { class:'disc' }, TT ? TT.e : save.gold[id] ? '🥇' : '🏆'),
         TT ? el('span', { class:'pl' }, el('b', { class:'ptitle' }, TT.t), el('span', { class:'psub' }, 'اختبار ختام الباب')) : el('span', { class:'pl' }, 'اختبار ختام الباب'),
