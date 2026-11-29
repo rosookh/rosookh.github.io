@@ -338,7 +338,7 @@ function exId(kind, text){
   if(kind === 'mcq') for(const c of DATA){ const i = c.questions.findIndex(q => q.q === text || q.q.replace(/[؟?]\s*$/, '') + ':' === text); if(i >= 0) return 'b:' + c.id + ':' + i; }
   return '';
 }
-const exRep = (kind, text, extra) => el('button', { type:'button', class:'rz-link ex-rep', on:{ click:() => RZ.report(Object.assign({ 'رقم السؤال': exId(kind, text), 'المكان': 'اختبر استعدادك', 'السؤال': text }, extra || {})) } }, '⚑ أبلغ عن خطأ في هذا السؤال');
+const exRep = (kind, text, extra) => el('button', { type:'button', class:'rz-link ex-rep', on:{ click:() => RZ.report(Object.assign({ 'رقم السؤال': exId(kind, text), 'المكان': 'اختبر استعدادك', 'السؤال': text }, extra || {})) } }, '✎ ملاحظة على هذا السؤال');
 /* ---------- paper ---------- */
 function examPaper(lv){
   let P = ls.get(EX_KEY, null);
@@ -472,13 +472,33 @@ function letterTraits(c){
   if(c === 'ر') t.push('التكرير'); if(c === 'ش') t.push('التفشي'); if(c === 'ض') t.push('الاستطالة'); if('نم'.includes(c)) t.push('الغنة');
   return t;
 }
+/* 33 items (batch 9, note 11): the 28 letters (و/ي here are the moving ones, without لين), the two leen letters and the three madd letters.
+   The madd letters share the same five traits and the same makhraj, so a short clue tells them apart. */
+const WHO_SP = {
+  wl:{ base:'و', name:'الواو اللينة', mk:'الشفتين', add:['اللين'], clue:'وأنا ساكن بعد فتح' },
+  yl:{ base:'ي', name:'الياء اللينة', mk:'وسط اللسان', add:['اللين'], clue:'وأنا ساكن بعد فتح' },
+  A:{ base:'و', name:'الألف المدية', mk:'الجوف', add:[], clue:'وما قبلي مفتوح دائمًا' },
+  wm:{ base:'و', name:'الواو المدية', mk:'الجوف', add:[], clue:'وأنا ساكن بعد ضم' },
+  ym:{ base:'و', name:'الياء المدية', mk:'الجوف', add:[], clue:'وأنا ساكن بعد كسر' } };
+const WHO_IDS = Object.keys(TRAIT_MK).concat(Object.keys(WHO_SP)), WHO_MAST = 'rz-who-mastered';
+const whoName = c => WHO_SP[c] ? WHO_SP[c].name : TRAIT_NAME[c] + ('وي'.includes(c) ? ' المتحركة' : '');
+const whoMk = c => WHO_SP[c] ? WHO_SP[c].mk : TRAIT_MK[c];
+const whoMastered = () => new Set((ls.get(WHO_MAST, []) || []).filter(c => WHO_IDS.includes(c)));
 function traitRiddles(){
-  const L = Object.keys(TRAIT_MK), T = {}; L.forEach(c => T[c] = letterTraits(c));
-  const dist = (a, b) => T[a].filter(x => !T[b].includes(x)).length + T[b].filter(x => !T[a].includes(x)).length + (TRAIT_MK[a] === TRAIT_MK[b] ? 0 : 1);
-  const sup = (a, b) => T[a].every(x => T[b].includes(x)); // b has every trait of a → b also fits the riddle of a
-  return L.map(c => { const w = L.filter(x => x !== c && !sup(c, x)).sort((x, y) => dist(c, x) - dist(c, y)).slice(0, 3).map(x => TRAIT_NAME[x]);
-    return { ch:'l2c2', les:'l2c2:0', id:'tr:' + c, type:'mcq', q:'من أنا؟ أخرج من ' + TRAIT_MK[c] + '، وصفاتي: ' + T[c].join('، ') + '.', opts:shuffle([TRAIT_NAME[c], ...w]), ans:TRAIT_NAME[c],
-      e:TRAIT_NAME[c] + ': ' + T[c].join('، ') + '. وأقرب الحروف إليه في الصفات: ' + w.join('، ') + '.', d:2 }; });
+  const L = WHO_IDS, T = {}; L.forEach(c => T[c] = WHO_SP[c] ? letterTraits(WHO_SP[c].base).concat(WHO_SP[c].add) : letterTraits(c));
+  const dist = (a, b) => T[a].filter(x => !T[b].includes(x)).length + T[b].filter(x => !T[a].includes(x)).length + (whoMk(a) === whoMk(b) ? 0 : 1);
+  const sup = (a, b) => whoMk(a) === whoMk(b) && T[a].every(x => T[b].includes(x)) && !(WHO_SP[a] && WHO_SP[b] && WHO_SP[a].clue !== WHO_SP[b].clue); // b fits the riddle of a too → never a wrong option (the clue tells the madd letters apart)
+  return L.map(c => { const w = L.filter(x => x !== c && !sup(c, x)).sort((x, y) => dist(c, x) - dist(c, y)).slice(0, 3).map(whoName);
+    const clue = WHO_SP[c] ? '، ' + WHO_SP[c].clue : '';
+    return { ch:'l2c2', les:'l2c2:0', id:'tr:' + c, type:'mcq', q:'من أنا؟ أخرج من ' + whoMk(c) + clue + '، وصفاتي: ' + T[c].join('، ') + '.', opts:shuffle([whoName(c), ...w]), ans:whoName(c),
+      e:whoName(c) + ': ' + T[c].join('، ') + '. وأقرب الحروف إليه في الصفات: ' + w.join('، ') + '.', d:2 }; });
+}
+/* a round of «من أنا؟»: letters not yet mastered come first */
+let WHO_ROUND = 0, WHO_STREAK = 0;
+function whoStart(n, kind, back){
+  WHO_ROUND++; const m = whoMastered();
+  start({ id:'who', kind:kind || 'single', who:n || 5, title:'من أنا؟ صفات الحروف', back:back || '../', make:() => { const all = traitRiddles();
+    const id = q => q.id.slice(3); return shuffle(all.filter(q => !m.has(id(q)))).concat(shuffle(all.filter(q => m.has(id(q))))).slice(0, n || 5); } });
 }
 /* what the learner has reached: «وصلت مع أستاذي إلى» (settings / tour), else lessons already practised, else level 1 */
 const ALL_IDS = LEVELS.flatMap(x => x.ids);
@@ -491,6 +511,10 @@ function reachedIds(){
   return ALL_IDS.slice(0, last + 1);
 }
 const reached = id => reachedIds().includes(id);
+/* where the learner is, for the daily reminder's wording (batch 9, note 8) */
+function noteWhere(){ try{ const R = reachedIds(), todo = i => ((LESSONS[i] || {}).ls || []).findIndex((_, j) => !save.les[i + ':' + j]);
+  const id = R.find(i => todo(i) >= 0) || R[R.length - 1], L = (LESSONS[id] || {}).ls || [], k = todo(id);
+  ls.set('rz-where', { ch:WH_NAME[id] || short(BANK[id].title), les:k >= 0 ? L[k] : '', who:R.includes('l2c2') }); RZ.syncState(); }catch(e){} }
 const WH_NAME = { l1c1:'مدخل إلى التجويد', l1c2:'النون الساكنة والتنوين', l1c3:'الميم الساكنة والغنة', l1c4:'المد', l2c1:'المخارج', l2c2:'الصفات', l2c3:'التفخيم والترقيق', l2c4:'الإظهار والإدغام', l2c5:'اللامات الساكنة', l3c1:'البدء بالكلمة', l3c2:'الوقف والابتداء', l3c3:'المقطوع والموصول', l3c4:'هاء وتاء التأنيث', l3c5:'الإثبات والحذف' };
 function wLines(t){ if(t.length <= 11) return [t]; const w = t.split(' '); let a = '', b = ''; w.forEach(x => { if(!b && (a + ' ' + x).trim().length <= 12) a = (a + ' ' + x).trim(); else b = (b + ' ' + x).trim(); }); return b ? [a, b] : [a]; }
 function wheel(){
@@ -530,7 +554,7 @@ function wheel(){
     setRot(turn, true);
     setTimeout(() => { busy = false; const sg = segs[k]; res.textContent = 'وقف الدولاب على: ' + sg.t;
       setTimeout(() => { if(sg.go) location.href = sg.go;
-        else if(sg.id === 'who') start({ id:'who', kind:'wheel', title:'من أنا؟ صفات الحروف', back:'#/wheel', make:() => shuffle(traitRiddles()).slice(0, 5) });
+        else if(sg.id === 'who') whoStart(5, 'wheel', '#/wheel');
         else if(sg.id === 'past'){ const id = shuffle(sg.pool)[0]; res.textContent = 'مراجعة ما سبق: ' + (WH_NAME[id] || short(BANK[id].title));
           start({ id:'wh:' + id, kind:'wheel', title:'الدولاب · مراجعة · ' + (WH_NAME[id] || short(BANK[id].title)), back:'#/wheel', make:() => { const p = chapterPool(id); return buildN(p.pool, p.spec, 3, 'mix'); } }); }
         else start({ id:'wh:' + sg.id, kind:'wheel', title:'الدولاب · ' + sg.t, back:'#/wheel', make:() => { const p = chapterPool(sg.id); return buildN(p.pool, p.spec, 3, 'mix'); } }); }, 900); }, 3300); };
@@ -550,10 +574,10 @@ function route(){
   clearInterval(S && S.tm);
   const [r, arg] = h.split('/');
   if(r === 'quiz' && S) return render();
-  S = null;
+  S = null; noteWhere();
   ({ '': home, builder, duel, share, mistakes, mastery, daily, path, speed, riddle, resume,
      s: () => sharedIntro(arg), q: () => singleQ(decodeURIComponent(arg || '')), strengthen: () => strengthen(arg),
-     lesson: () => lessonQuiz(decodeURIComponent(arg || '')), exam: () => examUI(arg), wheel, who: () => start({ id:'who', kind:'single', title:'من أنا؟ صفات الحروف', back:'../', make:() => shuffle(traitRiddles()).slice(0, 5) }) }[r] || home)();
+     lesson: () => lessonQuiz(decodeURIComponent(arg || '')), learn: () => learn(decodeURIComponent(arg || '')), exam: () => examUI(arg), wheel, who: () => whoStart(5) }[r] || home)();
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
@@ -1076,6 +1100,56 @@ function lessonQuiz(key, push){
   start({ id:'les:' + key, key, keys:[key], kind:'lesson', title:LES_NAME[key], lvl, hearts:PREF.hearts, seed:1 + Math.floor(Math.random() * 1e9), back:'#/path', replace:!push, make:() => { const { pool, spec } = poolFor([key]); return buildN(pool, spec, 10, lvl); } });
 }
 
+
+/* ---------- اقرأ: lesson cards before the quiz (LTEXT in lessons.js) ---------- */
+const LT = (typeof LTEXT !== 'undefined') ? LTEXT : {};
+const LREVIEW = true; // «قيد المراجعة» note on each lesson's first card: set false after the teachers' review
+function hasCards(key){ return !!(LT[key] && LT[key].length); }
+function mk(t){ // tiny markup: **bold**, ==wine==, ++green++, ﴿…﴾ in the Quran font
+  const esc = String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  return esc.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/==(.+?)==/g, '<b class="lw">$1</b>').replace(/\+\+(.+?)\+\+/g, '<b class="lg">$1</b>').replace(/﴿([^﴾]+)﴾/g, '<span class="lq">﴿$1﴾</span>').replace(/\n/g, '<br>');
+}
+function cardBlock(b){
+  if(typeof b === 'string') return el('p', { class:'lp', html:mk(b) });
+  if(b.q) return el('div', { class:'lex' }, el('div', {}, el('span', { class:'lqq', html:mk(b.q) }), b.n ? el('small', {}, b.n) : ''), b.r ? audioBtn(b.r) : '');
+  if(b.big) return el('div', { class:'lbig', html:mk(b.big) });
+  if(b.box) return el('div', { class:'lbox', html:mk(b.box) });
+  if(b.ol || b.ul) return el(b.ol ? 'ol' : 'ul', { class:'lol' }, (b.ol || b.ul).map(x => el('li', { html:mk(x) })));
+  if(b.warn) return el('div', {}, b.warn.map(x => el('div', { class:'lwarn' }, el('span', { class:'w' }, '✕'), el('p', { html:mk(x) }))));
+  if(b.poem) return el('div', { class:'lpoem' }, b.poem.map(v => el('div', { class:'lv' }, v.map(h => el('span', {}, h)))));
+  if(b.tip) return el('div', { class:'lwarn' }, el('span', { class:'w t' }, '!'), el('p', { html:mk(b.tip) }));
+  if(b.tbl) return el('table', { class:'ltbl' }, b.tbl.map((r, i) => el('tr', {}, r.map(c => el(i ? 'td' : 'th', { html:mk(c) })))));
+  return '';
+}
+function learn(key, k = 0){
+  if(!LES_NAME[key]) return home();
+  if(!hasCards(key)) return lessonQuiz(key);
+  const cards = LT[key], id = key.split(':')[0], li = +key.split(':')[1], n = LESSONS[id].ls.length;
+  k = Math.max(0, Math.min(cards.length - 1, k));
+  app.innerHTML = '';
+  const c = cards[k];
+  const steps = el('div', { class:'lsteps' }, cards.map((_, i) => el('i', { class: i <= k ? 'on' : '' })));
+  const card = el('section', { class:'lcard' },
+    el('span', { class:'ltag ' + (c.k || '') }, c.g || ''), el('h2', { class:'lh' }, c.h),
+    (c.b || []).map(cardBlock));
+  const nav = el('div', { class:'lnav' },
+    k > 0 ? el('button', { type:'button', class:'rz-btn', on:{ click:() => learn(key, k - 1) } }, '→ السابق') : '',
+    k < cards.length - 1 ? el('button', { type:'button', class:'rz-btn pri', on:{ click:() => learn(key, k + 1) } }, 'التالي ←')
+      : el('button', { type:'button', class:'rz-btn pri', on:{ click:() => lessonQuiz(key, true) } }, '✍️ جرّب الأسئلة'));
+  card.append(nav);
+  app.append(topBar(LES_NAME[key], '#/path'),
+    el('div', { class:'rz-meta', style:'margin:-6px 0 0' }, short(BANK[id].title) + '، الدرس ' + AR(li + 1) + ' من ' + AR(n)),
+    el('div', { class:'lmode' }, el('span', { class:'on' }, '📖 اقرأ'), el('button', { type:'button', on:{ click:() => lessonQuiz(key, true) } }, '✍️ جرّب')),
+    steps, LREVIEW && k === 0 ? el('div', { class:'lrev' }, '🛈 هذا الشرح جديد وقيد المراجعة.') : '', card,
+    el('button', { type:'button', class:'rz-link small lnote', on:{ click:() => RZ.note('شرح «' + LES_NAME[key] + '»، البطاقة ' + AR(k + 1) + ': ' + (c.h || ''), { 'رقم البطاقة': key + ':' + k }, 'خطأ في سؤال أو شرح') } }, '✎ ملاحظة على هذه البطاقة'));
+  // swipe: left = next (RTL reading), right = previous
+  let x0 = null;
+  card.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive:true });
+  card.addEventListener('touchend', e => { if(x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if(dx < -60 && k < cards.length - 1) learn(key, k + 1); else if(dx > 60 && k > 0) learn(key, k - 1); }, { passive:true });
+  scrollTo(0, 0);
+}
+
 /* ---------- تحدّي اليوم ---------- */
 function daily(){
   const keys = CUS.sel.length ? CUS.sel : (Object.keys(MAS).length ? Object.keys(MAS) : LEVELS[0].ids.flatMap(id => LESSONS[id].ls.map((_, li) => id + ':' + li)));
@@ -1383,7 +1457,7 @@ function finish(ok, sel, timeout){
   const showAns = !ok && !['match', 'sort', 'open'].includes(q.type);
   const next = el('button', { type:'button', class:'rz-btn pri block' }, last ? 'النتيجة' : 'السؤال التالي');
   next.addEventListener('click', () => { if(last) end(); else { S.i++; render(); scrollTo(0, 0); } });
-  const reportBtn = el('button', { type:'button', class:'rz-link small' }, 'أبلغ عن خطأ في هذا السؤال');
+  const reportBtn = el('button', { type:'button', class:'rz-link small' }, '✎ ملاحظة على هذا السؤال');
   reportBtn.addEventListener('click', () => RZ.report({ 'رقم السؤال': q.src || '', 'نوع السؤال': KIND[q.type], 'الباب': q.ch && BANK[q.ch] ? BANK[q.ch].title : '', 'السؤال': (q.q || '') + (q.big ? ' ' + q.big : '') + (q.v ? ' ﴿' + q.v.join(' ') + '﴾' : ''), 'الإجابة في التطبيق': q.ans }));
   const inner = S.ui.bar.firstChild; inner.innerHTML = '';
   S.ui.bar.classList.add(ok ? 'ok' : 'no');
@@ -1425,7 +1499,21 @@ function end(){
   if(canAgain) btns.append(el('button', { type:'button', class:'rz-btn' + (S.heartsOut || T.kind === 'duel' ? '' : ' pri'), on:{ click:again } }, T.kind === 'duel' ? 'تحدٍّ جديد' : T.kind === 'shared' ? 'أعد الاختبار نفسه' : T.kind === 'final' || T.kind === 'jump' ? 'حاول مرة أخرى' : 'اختبار جديد'));
   if(T.kind === 'custom') btns.append(el('a', { class:'rz-btn', href:'#/builder' }, 'تعديل الدروس'));
   if(['lesson', 'jump', 'final'].includes(T.kind)) btns.append(el('a', { class:'rz-btn', href:'#/path' }, 'مسار الدروس'));
-  if(T.kind === 'wheel') btns.append(el('a', { class:'rz-btn pri', href:'#/wheel' }, 'أدِر الدولاب مرة أخرى'));
+  let whoBox = null;
+  if(T.id === 'who'){ // «من أنا؟»: mastery of the 33 letters, and an invitation to another round
+    const m = whoMastered(); S.res.forEach(x => { if(x.ok && x.q.id) m.add(x.q.id.slice(3)); }); ls.set(WHO_MAST, [...m]);
+    const tot = WHO_IDS.length, k = m.size, all = k >= tot, perfect = r === n; WHO_STREAK = perfect ? WHO_STREAK + 1 : 0;
+    const lft = x => x === 1 ? 'بقي حرف واحد' : x === 2 ? 'بقي حرفان' : 'بقي ' + AR(x) + (x > 10 ? ' حرفًا' : ' أحرف');
+    whoBox = el('div', { class:'who-end' },
+      el('b', { class:'wh1' }, perfect ? (WHO_STREAK > 1 ? AR(WHO_STREAK) + ' جولات كاملة متتالية! 🔥' : 'عرفت الحروف كلها! 🏅') : f >= .8 ? 'أداء قوي! خطوة واحدة عن العلامة الكاملة 💪' : f >= .5 ? 'بداية جيدة، والجولة القادمة أفضل' : 'كل جولة تثبّت الصفات أكثر 🧩'),
+      el('div', { class:'mast' }, el('div', { class:'mlab' }, all ? 'عرفت الحروف كلها من صفاتها! 🎉' : 'عرفت ' + AR(k) + ' من ' + AR(tot) + ' حرفًا'),
+        el('div', { class:'mbar' }, el('i', { style:'width:' + Math.round(100 * k / tot) + '%' })),
+        all ? '' : el('div', { class:'mlab small' }, lft(tot - k) + '، والجولة القادمة تبدأ بها')));
+    btns.append(el('b', { class:'ask' }, 'هل ترغب بجولة أخرى؟'),el('button', { type:'button', class:'rz-btn pri', on:{ click:() => whoStart(5, T.kind, T.back) } }, 'نعم، ٥ أحرف جديدة 🔥'),
+      el('button', { type:'button', class:'rz-btn', on:{ click:() => whoStart(10, T.kind, T.back) } }, 'تحدٍّ أكبر: ١٠ أحرف 💪'));
+  }
+  if(T.kind === 'wheel') btns.append(el('a', { class:'rz-btn' + (T.id === 'who' ? '' : ' pri'), href:'#/wheel' }, 'أدِر الدولاب مرة أخرى'));
+  if(T.id === 'who' || T.kind === 'wheel') btns.append(el('button', { type:'button', class:'rz-link small', on:{ click:() => RZ.note(T.id === 'who' ? 'لعبة «من أنا؟»' : 'الدولاب: ' + T.title, null, 'اقتراح') } }, '✎ ملاحظة على اللعبة'));
   if(T.kind === 'single' && T.les && LES_NAME[T.les]) btns.append(el('button', { type:'button', class:'rz-btn pri', on:{ click:() => lessonQuiz(T.les, true) } }, 'جرّب اختبارًا في الدرس نفسه'));
   // challenge a friend with exactly the same questions
   const shareCfg = T.kind === 'shared' ? T.cfg : (T.kind === 'custom' || T.kind === 'lesson' || T.kind === 'duel') && T.seed != null ? { sel:T.keys, n, lvl:T.lvl || 'mix', seed:T.seed, name:T.kind === 'lesson' ? T.title : '' } : null;
@@ -1435,7 +1523,7 @@ function end(){
     try{ if(navigator.share){ await navigator.share({ title:'تحدٍّ في رسوخ', text, url }); return; } }catch(e){ return; }
     try{ await navigator.clipboard.writeText(text + '\n' + url); RZ.toast('نُسخ رابط التحدّي'); }catch(e){}
   } } }, T.kind === 'duel' ? 'أرسل التحدّي لصديقك' : 'تحدَّ صديقًا'));
-  btns.append(el('a', { class:'rz-btn', href:T.kind === 'daily' || T.kind === 'single' ? '../' : T.kind === 'review' ? '#/mistakes' : '#/' }, T.kind === 'daily' || T.kind === 'single' ? 'الرئيسية' : T.kind === 'review' ? 'دفتر أخطائي' : 'مكتبة الاختبارات'));
+  if(T.id !== 'who') btns.append(el('a', { class:'rz-btn', href:T.kind === 'daily' || T.kind === 'single' ? '../' : T.kind === 'review' ? '#/mistakes' : '#/' }, T.kind === 'daily' || T.kind === 'single' ? 'الرئيسية' : T.kind === 'review' ? 'دفتر أخطائي' : 'مكتبة الاختبارات'));
   let msg = r === n ? 'ما شاء الله، علامة كاملة!' : f >= .7 ? 'أحسنت! أتقنت معظم الأسئلة.' : 'راجع أخطاءك في الأسفل؛ ستعود إليك في دفتر أخطائك.';
   if(passed === true) msg = T.kind === 'final' ? '🥇 نجحت في اختبار الختام، وصار هذا الباب ذهبيًا!' : 'نجحت في اختبار القفز، وفُتحت الدروس حتى هذا الدرس.';
   if(passed === false) msg = 'تحتاج ' + AR(Math.ceil(n * .8)) + ' إجابات صحيحة على الأقل للنجاح. راجع الدروس ثم حاول مرة أخرى.';
@@ -1446,7 +1534,7 @@ function end(){
     el('span', { class:'rz-meta' }, T.title),
     el('div', { class:'score' }, `${AR(r)} من ${AR(S.heartsOut ? done : n)}`),
     T.kind === 'chapter' || T.kind === 'lesson' ? starStr(stars) : '',
-    el('p', { style:'margin:0' }, msg), vs,
+    whoBox || el('p', { style:'margin:0' }, msg), vs,
     el('div', { class:'rz-wrap' },
       S.xp ? el('span', { class:'rz-badge plain' }, '+' + AR(S.xp) + ' نقطة') : '',
       T.kind === 'daily' ? el('span', { class:'rz-badge' }, el('span', { class:'ic', html:icon('flame') }), 'سلسلتك: ' + plural(streakNow, RZ.DAY_FORMS)) : '',
@@ -1493,7 +1581,7 @@ function path(){
         const key = id + ':' + li, i = idx++, open = i <= U, st = save.les[key] || 0;
         const node = el('button', { type:'button', class:'pnode' + (open ? '' : ' locked') + (st === 3 ? ' crown' : '') + (i === U ? ' cur' : ''), style:`--x:${[0, 1, 2, 1][i % 4]}`,
           'aria-label':n + (open ? (st ? ' · ' + AR(st) + ' نجوم' : '') : ' · مغلق'),
-          on:{ click:() => open ? lessonQuiz(key) : jumpOffer(i, key, n) } },
+          on:{ click:() => open ? (hasCards(key) ? go('#/learn/' + encodeURIComponent(key)) : lessonQuiz(key)) : jumpOffer(i, key, n) } },
           el('span', { class:'disc', html: open ? (st === 3 ? '👑' : AR(i + 1)) : icon('lock') }),
           el('span', { class:'pl' }, n), open ? starStr(st) : '');
         wrap.append(node);
@@ -1515,7 +1603,8 @@ function jumpOffer(i, key, name){
       el('span', { class:'rz-meta' }, 'إن كنت تعرف هذه الدروس، اجتز اختبار القفز: ١٠ أسئلة صعبة من الدروس حتى هذا الدرس في الباب نفسه. ٨ صحيحة تفتحها كلها.'),
       el('button', { type:'button', class:'rz-btn pri block', on:{ click:() => { close(); const id = key.split(':')[0]; const keys = ORDER.filter((o, k) => o.id === id && k <= i).map(o => o.key);
         start({ id:'jump', kind:'jump', idx:i, title:'اختبار القفز: ' + name, lvl:'3', back:'#/path', make:() => { const { pool, spec } = poolFor(keys); return buildN(pool, spec, 10, '3'); } }); } } }, 'ابدأ اختبار القفز'),
-      el('a', { class:'rz-btn block', href:'../settings.html' }, 'أو غيّر «وصلت مع أستاذي إلى» من الإعدادات'));
+      el('a', { class:'rz-btn block', href:'../settings.html' }, 'أو غيّر «وصلت مع أستاذي إلى» من الإعدادات'),
+      hasCards(key) ? el('button', { type:'button', class:'rz-btn block', on:{ click:() => { close(); go('#/learn/' + encodeURIComponent(key)); } } }, '📖 اقرأ شرح الدرس') : '');
   });
 }
 function finalExam(id){

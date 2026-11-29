@@ -13,6 +13,7 @@
 .wrap{max-width:620px;margin:0 auto;padding:max(14px,env(safe-area-inset-top,0px)) 14px calc(var(--nav-h) + 40px);display:flex;flex-direction:column;gap:12px}
 .bar{display:flex;gap:8px;align-items:center}.bar .grow{flex:1}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-weight:700;font-size:15px}
+.cap{align-self:center;margin-top:-4px;font-size:14px;color:var(--muted);font-weight:700}
 .letter{align-self:center;width:120px;height:120px;border-radius:24px;background:#1F2733;color:#F5EFE3;display:flex;align-items:center;justify-content:center;font-family:'Noto Naskh Arabic',serif;font-size:78px;line-height:1}
 .stk{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;background:#1F2733;border-radius:14px;padding:10px}
 .stk .lab{width:100%;text-align:center;color:#E9C9A3;font-size:13px}
@@ -31,12 +32,28 @@
 @media (prefers-reduced-motion:reduce){.fresh .no,.fresh .ok{animation:none}}
 .fb{font-size:14px;line-height:1.8;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .done{text-align:center;align-items:center}.done .big{font-size:46px}
+.mast{width:100%;background:var(--bg);border-radius:12px;padding:10px 12px;margin:4px 0}
+.mlab{font-weight:700;font-size:14px;margin-bottom:6px}.mlab.small{font-weight:400;color:var(--muted);font-size:13px;margin:6px 0 0}
+.mbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.mbar i{display:block;height:100%;background:var(--primary);border-radius:5px}
+.ask{font-size:17px;margin-top:4px}
 </style>
 <div class="wrap" id="app"></div>
 <script>
 (function(){
   const AR = RZ.AR, $ = id => document.getElementById(id);
-  const LET = 'ءهعحغخقكجشيضلنرطدتظذثصزسفوبم'.split('');
+  const LET = 'ءهعحغخقكجشيضلنرطدتظذثصزسفوبم'.split('')
+    .concat(['wl', 'yl', 'A', 'wm', 'ym']); // 28 letters + the two leen letters + the three madd letters = 33
+  /* و and ي alone are the moving ones (no لين); leen and madd letters are separate items (the book: المتحركتان، واللينتان، والمديتان).
+     The madd letters share five traits: جهر، رخاوة، استفال، انفتاح، إصمات (same as و/ي), and none of the traits without an opposite. */
+  const SP = { 'و':{ show:'وَ', cap:'الواو المتحركة', roof:[] }, 'ي':{ show:'يَ', cap:'الياء المتحركة', roof:[] },
+    wl:{ base:'و', show:'ـَوْ', cap:'الواو اللينة (ساكنة بعد فتح)', name:'الواو اللينة', roof:['اللين'] },
+    yl:{ base:'ي', show:'ـَيْ', cap:'الياء اللينة (ساكنة بعد فتح)', name:'الياء اللينة', roof:['اللين'] },
+    A:{ base:'و', show:'ـا', cap:'الألف (حرف مد)', name:'الألف المدية', roof:[] },
+    wm:{ base:'و', show:'ـُو', cap:'الواو المدية', name:'الواو المدية', roof:[] },
+    ym:{ base:'و', show:'ـِي', cap:'الياء المدية', name:'الياء المدية', roof:[] } };
+  const base = id => (SP[id] && SP[id].base) || id;
+  const nameOf = id => (SP[id] && SP[id].name) || NAME[id] + (SP[id] && SP[id].cap ? ' المتحركة' : '');
+  const needOf = id => SP[id] && SP[id].roof ? SP[id].roof.slice() : ROOF.filter(r => r[1].includes(id)).map(r => r[0]);
   const NAME = { 'ء':'الهمزة','ه':'الهاء','ع':'العين','ح':'الحاء','غ':'الغين','خ':'الخاء','ق':'القاف','ك':'الكاف','ج':'الجيم','ش':'الشين','ي':'الياء','ض':'الضاد','ل':'اللام','ن':'النون','ر':'الراء','ط':'الطاء','د':'الدال','ت':'التاء','ظ':'الظاء','ذ':'الذال','ث':'الثاء','ص':'الصاد','ز':'الزاي','س':'السين','ف':'الفاء','و':'الواو','ب':'الباء','م':'الميم' };
   const FL = [ // the five floors of the house of traits, each with its memory line
     { k:'jh', o:['الجهر', 'الهمس'], f:c => 'فحثه شخص سكت'.includes(c) ? 1 : 0, mem:'الهمس: «فحثّه شخص سكت»' },
@@ -46,9 +63,15 @@
     { k:'dh', o:['الإذلاق', 'الإصمات'], f:c => 'فرمنلب'.includes(c) ? 0 : 1, mem:'الإذلاق: «فرّ من لبّ»' } ];
   const ROOF = [['القلقلة', 'قطبجد', '«قطب جد»'], ['التفشي', 'ش', 'الشين'], ['الانحراف', 'لر', 'اللام والراء'], ['التكرير', 'ر', 'الراء'],
     ['الغنة', 'نم', 'النون والميم'], ['الاستطالة', 'ض', 'الضاد'], ['اللين', 'وي', 'الواو والياء الساكنتان بعد فتح'], ['الصفير', 'صزس', 'ص ز س']];
-  const app = $('app'), BEST = 'rz-sifni-best', N = 5;
-  let G = null;
-  function newGame(){ const pool = LET.slice().sort(() => Math.random() - .5).slice(0, N); G = { pool, i:0, pts:0, max:0 }; round(); }
+  const app = $('app'), BEST = 'rz-sifni-best', MAST = 'rz-sifni-mastered';
+  let G = null, N = 5, ROUND = 0, STREAK = 0;
+  const mastered = () => new Set(RZ.ls.get(MAST, []).filter(id => LET.includes(id)));
+  const left = n => n === 1 ? 'بقي حرف واحد' : n === 2 ? 'بقي حرفان' : 'بقي ' + AR(n) + (n > 10 ? ' حرفًا' : ' أحرف');
+  const shuf = a => a.sort(() => Math.random() - .5);
+  /* letters not yet mastered come first, so every round brings new letters until all 28 are done */
+  function newGame(n){ N = n || 5; ROUND++; const m = mastered();
+    const pool = shuf(LET.filter(c => !m.has(c))).concat(shuf(LET.filter(c => m.has(c)))).slice(0, N);
+    G = { pool, i:0, pts:0, max:0 }; round(); }
   function round(){ G.ans = {}; G.stk = new Set(); G.checked = false; draw(); }
   function draw(){
     const c = G.pool[G.i]; app.innerHTML = '';
@@ -57,19 +80,20 @@
     app.append(top);
     const bar = document.createElement('div'); bar.className = 'bar';
     const best = RZ.ls.get(BEST, 0);
-    bar.innerHTML = `<span class="stat">الحرف ${AR(G.i + 1)} من ${AR(N)}</span><span class="stat">⭐ ${AR(G.pts)}</span><span class="grow"></span>${best ? `<span class="stat" style="color:var(--muted)">الرقم القياسي: ${AR(best)}</span>` : ''}`;
+    bar.innerHTML = `${ROUND > 1 ? `<span class="stat">الجولة ${AR(ROUND)}</span>` : ''}<span class="stat">الحرف ${AR(G.i + 1)} من ${AR(N)}</span><span class="stat">⭐ ${AR(G.pts)}</span><span class="grow"></span>${best ? `<span class="stat" style="color:var(--muted)">الرقم القياسي: ${AR(best)}</span>` : ''}`;
     app.append(bar);
     const p = document.createElement('p'); p.className = 'rz-meta'; p.style.margin = '0'; p.textContent = 'اختر صفة الحرف من كل صف، واختر من الصفات التي ليس لها ضد ما ينطبق عليه، ثم اضغط «افحص».'; app.append(p);
-    const L = document.createElement('div'); L.className = 'letter'; L.textContent = c; L.setAttribute('aria-label', NAME[c]); app.append(L);
+    const L = document.createElement('div'); L.className = 'letter'; L.textContent = SP[c] ? SP[c].show : c; L.setAttribute('aria-label', nameOf(c)); app.append(L);
+    if(SP[c]){ const cap = document.createElement('div'); cap.className = 'cap'; cap.textContent = SP[c].cap; app.append(cap); }
     const stk = document.createElement('div'); stk.className = 'stk'; stk.innerHTML = '<div class="lab">الصفات التي ليس لها ضد (قد لا ينطبق منها شيء)</div>';
     ROOF.forEach(([t, ls]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'st'; b.textContent = t; b.setAttribute('aria-pressed', String(G.stk.has(t)));
-      if(G.checked){ const has = ls.includes(c), on = G.stk.has(t); if(on && has) b.classList.add('ok'); else if(on && !has) b.classList.add('no'); else if(!on && has) b.classList.add('missed'); }
+      if(G.checked){ const has = needOf(c).includes(t), on = G.stk.has(t); if(on && has) b.classList.add('ok'); else if(on && !has) b.classList.add('no'); else if(!on && has) b.classList.add('missed'); }
       b.onclick = () => { if(G.checked) return; G.stk.has(t) ? G.stk.delete(t) : G.stk.add(t); draw(); }; stk.append(b); });
     app.append(stk);
     FL.slice().reverse().forEach(F => { const w = document.createElement('div'); w.className = 'sw';
       const seg = document.createElement('div'); seg.className = 'seg'; seg.setAttribute('role', 'group');
       F.o.forEach((o, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o; b.setAttribute('aria-pressed', String(G.ans[F.k] === k));
-        if(G.checked){ const right = F.f(c); if(k === right) b.classList.add(G.ans[F.k] === k ? 'ok' : ''); if(G.ans[F.k] === k && k !== right) b.classList.add('no'); if(k === right && G.ans[F.k] !== k) b.style.outline = '3px solid #2F6B45'; }
+        if(G.checked){ const right = F.f(base(c)); if(k === right && G.ans[F.k] === k) b.classList.add('ok'); if(G.ans[F.k] === k && k !== right) b.classList.add('no'); if(k === right && G.ans[F.k] !== k) b.style.outline = '3px solid #2F6B45'; }
         b.onclick = () => { if(G.checked) return; G.ans[F.k] = k; draw(); }; seg.append(b); });
       w.append(seg); app.append(w); });
     const fb = document.createElement('div'); app.append(fb);
@@ -80,12 +104,13 @@
   }
   function check(){
     const c = G.pool[G.i]; let ok = 0; const wrong = [];
-    FL.forEach(F => { if(G.ans[F.k] === F.f(c)) ok++; else wrong.push(F.mem); });
-    const need = ROOF.filter(r => r[1].includes(c)).map(r => r[0]);
+    FL.forEach(F => { if(G.ans[F.k] === F.f(base(c))) ok++; else wrong.push(F.mem); });
+    const need = needOf(c);
     const roofOk = need.length === G.stk.size && need.every(t => G.stk.has(t));
     const got = ok + (roofOk ? 2 : 0); G.pts += got; G.max += 7; G.checked = true;
-    const traits = FL.map(F => F.o[F.f(c)]).concat(need);
-    G.msg = `<b>${NAME[c]}: ${traits.join('، ')}.</b>` + (wrong.length ? '<br>تذكّر: ' + wrong.join(' · ') : '') + (roofOk ? '' : '<br>الصفات التي ليس لها ضد للحرف: ' + (need.length ? need.join('، ') : 'لا شيء')) + `<br>+${AR(got)} من ٧`;
+    if(got === 7){ const m = mastered(); m.add(c); RZ.ls.set(MAST, [...m]); }
+    const traits = FL.map(F => F.o[F.f(base(c))]).concat(need);
+    G.msg = `<b>${nameOf(c)}: ${traits.join('، ')}.</b>` + (wrong.length ? '<br>تذكّر: ' + wrong.join('، ') : '') + (roofOk ? '' : '<br>الصفات التي ليس لها ضد للحرف: ' + (need.length ? need.join('، ') : 'لا شيء')) + `<br>+${AR(got)} من ٧`;
     try{ RZ.addXP(got >= 6 ? 2 : 1); }catch(e){}
     draw();
     /* wrong answers shake in red, right ones pop in green (batch 8, note 5) */
@@ -94,12 +119,21 @@
   }
   function finish(){
     const best = RZ.ls.get(BEST, 0), rec = G.pts > best; if(rec) RZ.ls.set(BEST, G.pts);
+    const r = G.pts / G.max, perfect = G.pts === G.max, m = mastered().size, all = m >= LET.length;
+    STREAK = perfect ? STREAK + 1 : 0;
+    const head = perfect ? (STREAK > 1 ? `${AR(STREAK)} جولات كاملة متتالية! 🔥` : 'علامة كاملة! ما أخطأت ولا مرة')
+      : r >= .8 ? 'أداء قوي! خطوة واحدة عن العلامة الكاملة' : r >= .5 ? 'بداية جيدة، والجولة القادمة أفضل' : 'كل جولة تثبّت الصفات أكثر';
     app.innerHTML = ''; const c = document.createElement('section'); c.className = 'rz-card done';
-    c.innerHTML = `<div class="big">${G.pts === G.max ? '🏅' : '🧩'}</div><b>نقاطك ${AR(G.pts)} من ${AR(G.max)}</b><span class="rz-meta">${rec ? 'رقم قياسي جديد 🎉' : 'الرقم القياسي: ' + AR(Math.max(best, G.pts))}</span>`;
-    const a = document.createElement('button'); a.type = 'button'; a.className = 'rz-btn pri block'; a.textContent = 'جولة جديدة'; a.onclick = newGame;
-    const b = document.createElement('a'); b.className = 'rz-btn block'; b.href = '../sifat/'; b.textContent = 'إلى عمارة الصفات';
-    c.append(a, b); app.append(c);
-    try{ RZ.confetti(G.pts === G.max); }catch(e){}
+    c.innerHTML = `<div class="big">${perfect ? '🏅' : r >= .8 ? '💪' : '🧩'}</div><b style="font-size:19px">${head}</b>
+      <span>نقاطك ${AR(G.pts)} من ${AR(G.max)}${rec ? '، رقم قياسي جديد 🎉' : ''}</span>
+      <div class="mast"><div class="mlab">${all ? 'أتقنت صفات الحروف كلها! 🎉' : `أتقنت ${AR(m)} من ${AR(LET.length)} حرفًا`}</div><div class="mbar"><i style="width:${Math.round(100 * m / LET.length)}%"></i></div>
+      ${all ? '' : `<div class="mlab small">${left(LET.length - m)}، والجولة القادمة تبدأ بها</div>`}</div>
+      <b class="ask">هل ترغب بجولة أخرى؟</b>`;
+    const a = document.createElement('button'); a.type = 'button'; a.className = 'rz-btn pri block'; a.textContent = 'نعم، ٥ أحرف جديدة 🔥'; a.onclick = () => newGame(5);
+    const a2 = document.createElement('button'); a2.type = 'button'; a2.className = 'rz-btn block'; a2.textContent = 'تحدٍّ أكبر: ١٠ أحرف 💪'; a2.onclick = () => newGame(10);
+    const nt = document.createElement('button'); nt.type = 'button'; nt.className = 'rz-link'; nt.textContent = '✎ ملاحظة على اللعبة'; nt.onclick = () => RZ.note('لعبة «أوصفني»', null, 'اقتراح');
+    c.append(a, a2, nt); app.append(c);
+    try{ RZ.confetti(perfect); }catch(e){}
   }
   newGame();
 })();

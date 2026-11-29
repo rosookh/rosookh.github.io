@@ -215,7 +215,9 @@
     try{
       if(!('caches' in window)) return;
       const s = streak(); const L = dayLog();
-      const body = JSON.stringify({ day: today(), done: s.doneToday || L.x >= goal().x, streak: s.count, name: st.name, on: !!st.notif });
+      const raw = streakRaw(), w = ls.get('rz-where', {}) || {};
+      const body = JSON.stringify({ day: today(), done: s.doneToday || L.x >= goal().x, streak: s.count, was: s.count ? 0 : raw.count, x: L.x || 0, gx: goal().x,
+        name: st.name, on: !!st.notif, ch: w.ch || '', les: w.les || '', who: !!w.who });
       caches.open('rz-state').then(c => c.put(base + '__state', new Response(body, { headers:{ 'Content-Type':'application/json' } }))).catch(() => {});
     }catch(e){}
   }
@@ -245,14 +247,35 @@
     try{ const reg = await navigator.serviceWorker.ready; if(reg.periodicSync) await reg.periodicSync.unregister('rz-daily'); }catch(e){}
   }
 
-  /* ---------- error reports ---------- */
+  /* ---------- notes from users: sent to a Google Form (batch 9) ---------- */
   const EMAIL = 'alqaisi.fatima@gmail.com';
-  function report(info){
-    const lines = ['السلام عليكم،', '', 'وجدت ملاحظة على هذا السؤال في تطبيق «رسوخ»:', ''];
-    if(info){ for(const [k, v] of Object.entries(info)) if(v) lines.push(k + ': ' + v); }
-    lines.push('', 'الملاحظة:', '');
-    location.href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent('رسوخ: ملاحظة على سؤال') + '&body=' + encodeURIComponent(lines.join('\n'));
+  const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSfH3TB3s-KNXVFJbD4NYPms130Xu4-tr1KghrlnriKQ1s6Jxg/';
+  const F_TYPE = 'entry.574495556', F_TEXT = 'entry.1746064592', F_WHERE = 'entry.774355437';
+  const NOTE_TYPES = ['خطأ في سؤال أو شرح', 'اقتراح', 'مشكلة في التطبيق', 'غير ذلك'];
+  /* note(where, info): where = a short label shown to the user; info = details added for us (question id, text…) */
+  function note(where, info, type){
+    if(typeof where === 'object'){ info = where; where = 'سؤال'; }
+    const det = [where].concat(Object.entries(info || {}).filter(([, v]) => v).map(([k, v]) => k + ': ' + v)).join(' | ').slice(0, 900) + ' | الصفحة: ' + location.pathname.replace(/^.*\/(?=[^/]+\/[^/]*$)/, '') + location.hash + (window.RZ_CHANGES ? ' | الإصدار: ' + RZ_CHANGES[0].v : '');
+    sheet((box, close) => {
+      let kind = type || (info && Object.keys(info).length ? NOTE_TYPES[0] : NOTE_TYPES[3]);
+      box.innerHTML = '<h2 class="rz-h" style="margin:0">اكتب ملاحظتك</h2><p class="rz-meta" style="margin:0"></p><div class="rz-seg" style="display:flex;flex-wrap:wrap;gap:8px"></div>'
+        + '<textarea class="rz-input" rows="5" style="padding:12px 14px;min-height:120px;resize:vertical" placeholder="ما الذي لاحظته؟"></textarea>'
+        + '<button type="button" class="rz-btn pri block">أرسل</button><button type="button" class="rz-link">إلغاء</button>';
+      box.querySelector('p').textContent = 'عن: ' + where;
+      const seg = box.querySelector('.rz-seg'), ta = box.querySelector('textarea'), [send, cancel] = box.querySelectorAll('button.rz-btn, button.rz-link');
+      NOTE_TYPES.forEach(t => { const c = document.createElement('button'); c.type = 'button'; c.className = 'rz-chip'; c.textContent = t; c.setAttribute('aria-pressed', String(t === kind));
+        c.onclick = () => { kind = t; seg.querySelectorAll('.rz-chip').forEach(x => x.setAttribute('aria-pressed', String(x === c))); }; seg.append(c); });
+      cancel.onclick = close;
+      send.onclick = async () => {
+        const text = ta.value.trim(); if(!text){ ta.focus(); toast('اكتب ملاحظتك أولًا'); return; }
+        send.disabled = true; send.textContent = 'جارٍ الإرسال…';
+        const body = new URLSearchParams({ [F_TYPE]:kind, [F_TEXT]:text, [F_WHERE]:det });
+        try{ await fetch(FORM + 'formResponse', { method:'POST', mode:'no-cors', body }); close(); toast('وصلت ملاحظتك، جزاك الله خيرًا 🌿', 3000); }
+        catch(e){ send.disabled = false; send.textContent = 'أرسل'; toast('لا يوجد اتصال بالإنترنت، جرّب بعد قليل', 3000); }
+      };
+    });
   }
+  const report = info => note('سؤال', info, NOTE_TYPES[0]);
 
   /* ---------- backup ---------- */
   const BK = k => /^(rz-|tajweed-library|hifz-)/.test(k) && k !== 'rz-resume';
@@ -434,7 +457,7 @@
     try{ if(navigator.share){ await navigator.share({ title:'رسوخ: تعلّم التجويد', text, url:APP_URL }); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
     try{ await navigator.clipboard.writeText(text + '\n' + APP_URL); toast('نُسخ رابط التطبيق، الصقه حيث تريد'); }catch(e){ toast(APP_URL, 5000); }
   }
-  window.RZ = { ls, AR, count, Q_FORMS, DAY_FORMS, PT_FORMS, today, addDays, diffDays, dateAR, seeded, daySeed, base, icon, report, EMAIL,
+  window.RZ = { ls, AR, count, Q_FORMS, DAY_FORMS, PT_FORMS, today, addDays, diffDays, dateAR, seeded, daySeed, base, icon, report, note, EMAIL,
     mistakes, mistakesDue, streak, markDailyDone, setVacation,
     game: G, gsave, addXP, hifzData, hifzToday, hifzDone, level, XP_AT, TIERS, goal, GOALS, dayLog, answer, quizDone, tasks, taskEvent, BADGES, TITLES, checkBadges, flag,
     pattern, toast, sheet, reachedChapters, shareApp, APP_URL, confetti, buzz, enableNotif, notifStatus, disableNotif, DUA_OPEN, DUA_CLOSE, backupData, restoreData, syncState,

@@ -38,7 +38,8 @@
 @media (prefers-reduced-motion:reduce){.tile.shake,.house.bad{animation:none}}
 .tray{position:fixed;inset-inline:0;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);padding:8px 12px;z-index:5}
 .tray .in{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
-.tiles{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.tiles{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-height:38vh;overflow-y:auto;padding-bottom:2px}
+.tiles .tile{min-width:40px;height:42px;font-size:22px;padding:0 6px}
 .msg{font-size:14px;min-height:20px;color:var(--muted)}
 .done{text-align:center;align-items:center}
 .done .big{font-size:46px}
@@ -61,6 +62,7 @@
     { n:1, t:'الجوف', h:[{ id:1, t:'الجوف: الحروف المدّية', est:true, r:['ا', 'و+', 'ي+'] }] }
   ];
   const TILE = r => r === 'غ*' ? ['الغنّة', ''] : r.endsWith('+') ? [r[0], 'مدّية'] : r.endsWith('·') ? [r[0], 'غير مدّية'] : r === 'ا' ? ['ا', 'مدّية'] : [r, ''];
+  const ABC = 'اءبتثجحخدذرزسشصضطظعغفقكلمنهوي';
   const ORD = { 1:'الأول', 2:'الثاني', 3:'الثالث', 4:'الرابع', 5:'الخامس' };
   const app = $('app'); const BEST = 'rz-sukkan-best';
   let lvl = RZ.ls.get('rz-sukkan-lvl', 'all'), st = null, timer = null;
@@ -90,7 +92,7 @@
     F.forEach(f => { const fl = document.createElement('div'); fl.className = 'fl' + (st.floors.includes(f) ? '' : ' dim');
       fl.innerHTML = `<div class="fname"><small>الطابق ${ORD[f.n]}</small><b>${f.t}</b></div>`;
       const hs = document.createElement('div'); hs.className = 'houses';
-      f.h.forEach(h => { const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'house' + (h.est ? ' est' : ''); btn.dataset.h = h.id;
+      f.h.slice().reverse().forEach(h => { const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'house' + (h.est ? ' est' : ''); btn.dataset.h = h.id;
         btn.innerHTML = `<span class="hn"><b>${AR(h.id)}</b>${h.t}</span><span class="in"></span>`;
         (st.placed[h.id] || []).forEach(r => { const [c, s] = TILE(r); btn.querySelector('.in').insertAdjacentHTML('beforeend', `<span class="tile ok">${c}${s ? `<small>${s}</small>` : ''}</span>`); });
         btn.onclick = () => drop(h.id, btn); hs.append(btn); });
@@ -98,8 +100,11 @@
     app.append(b);
     let tray = document.querySelector('.tray'); if(!tray){ tray = document.createElement('div'); tray.className = 'tray'; document.body.append(tray); }
     tray.innerHTML = '<div class="in"><div class="msg" id="msg" aria-live="polite"></div><div class="tiles" id="tiles"></div></div>';
-    st.left.forEach((x, i) => { const [c, s] = TILE(x.r); const t = document.createElement('button'); t.type = 'button'; t.className = 'tile' + (st.sel === i ? ' sel' : ''); t.innerHTML = c + (s ? `<small>${s}</small>` : '');
-      t.setAttribute('aria-label', c + (s ? ' ' + s : '')); t.onclick = () => { st.sel = st.sel === i ? null : i; draw(); }; $('tiles').append(t); });
+    /* letters in alphabetical order, all visible at once (batch 9, note 13: searching a shuffled strip took long) */
+    const ord = r => { const k = ABC.indexOf(r[0]); return (r === 'غ*' ? 99 : k < 0 ? 98 : k) + (r.endsWith('+') ? .5 : r.endsWith('·') ? .2 : 0); };
+    st.left.map((x, i) => [x, i]).sort((a, b) => ord(a[0].r) - ord(b[0].r)).forEach(([x, i]) => { const [c, s] = TILE(x.r); const t = document.createElement('button'); t.type = 'button'; t.className = 'tile' + (st.sel === i ? ' sel' : ''); t.innerHTML = c + (s ? `<small>${s}</small>` : '');
+      t.setAttribute('aria-label', c + (s ? ' ' + s : '')); t.dataset.i = i; t.onclick = () => { st.sel = st.sel === i ? null : i; draw(); }; $('tiles').append(t); });
+    app.style.paddingBottom = 'calc(var(--nav-h) + ' + (tray.offsetHeight + 24) + 'px)';
     if(!st.left.length) finish();
     else if(st.sel == null) $('msg').textContent = 'بقي ' + AR(st.left.length) + ' من السكان خارج العمارة.';
     else { const x = st.left[st.sel]; $('msg').textContent = 'أين بيت هذا الحرف؟' + ((st.miss[x.r] || 0) >= 2 ? ' تلميح: في طابق ' + x.f + '.' : ''); }
@@ -110,7 +115,7 @@
     if(x.h === hid){ (st.placed[hid] = st.placed[hid] || []).push(x.r); st.left.splice(st.sel, 1); st.sel = null; draw(); }
     else { st.errs++; st.miss[x.r] = (st.miss[x.r] || 0) + 1; draw();
       /* wrong house: the floor's house and the letter both shake and turn red for a moment */
-      const t2 = $('tiles').children[st.sel], h2 = document.querySelector('.house[data-h="' + hid + '"]');
+      const t2 = $('tiles').querySelector('[data-i="' + st.sel + '"]'), h2 = document.querySelector('.house[data-h="' + hid + '"]');
       [t2, h2].forEach(e => { if(e){ e.classList.add('shake', 'bad'); setTimeout(() => e.classList.remove('shake', 'bad'), 650); } });
       RZ.buzz(80); }
   }
@@ -120,13 +125,14 @@
     const perfect = st.errs === 0 && lvl === 'all';
     if(perfect){ const m = RZ.ls.get('rz-sukkan-medal', 0); RZ.ls.set('rz-sukkan-medal', m + 1); }
     try{ RZ.addXP(lvl === 'all' ? 15 : 5); }catch(e){}
-    document.querySelector('.tray').remove();
+    document.querySelector('.tray').remove(); app.style.paddingBottom = '';
     const c = document.createElement('section'); c.className = 'rz-card done';
     c.innerHTML = `<div class="big">${perfect ? '🏅' : '🏠'}</div><b>${perfect ? 'وسام العمارة الكاملة بلا أخطاء!' : 'رجع كل السكان إلى بيوتهم!'}</b>
-      <span class="rz-meta">الوقت ${fmt(t)} · الأخطاء ${AR(st.errs)}${rec ? ' · رقم قياسي جديد 🎉' : ''}</span>`;
+      <span class="rz-meta">الوقت ${fmt(t)}، الأخطاء ${AR(st.errs)}${rec ? '، رقم قياسي جديد 🎉' : ''}</span>`;
     const again = document.createElement('button'); again.type = 'button'; again.className = 'rz-btn pri block'; again.textContent = 'العب مرة أخرى'; again.onclick = start;
     const back = document.createElement('a'); back.className = 'rz-btn block'; back.href = '../imara/'; back.textContent = 'إلى عمارة الحروف';
-    c.append(again, back); app.insertBefore(c, app.children[2]); scrollTo(0, 0);
+    const nt = document.createElement('button'); nt.type = 'button'; nt.className = 'rz-link'; nt.textContent = '✎ ملاحظة على اللعبة'; nt.onclick = () => RZ.note('لعبة «أرجع السكان»', null, 'اقتراح');
+    c.append(again, back, nt); app.insertBefore(c, app.children[2]); scrollTo(0, 0);
     try{ RZ.confetti(perfect || st.errs === 0); }catch(e){}
   }
   start();

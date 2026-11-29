@@ -91,8 +91,8 @@
     <button type="button" class="rz-list-btn" id="shareApp"><span class="rz-ic" data-icon="share"></span><span class="grow"><b>شارك التطبيق</b><span class="rz-meta">أرسله لمن تحب عبر واتساب وغيره</span></span></button>
     <a class="rz-list-btn" href="index.html#tour"><span class="rz-ic" data-icon="path"></span><span class="grow"><b>عرض الجولة التعريفية</b><span class="rz-meta">الشاشات التي تظهر أول مرة</span></span></a>
     <button type="button" class="rz-list-btn" id="news"><span class="rz-ic" data-icon="bell"></span><span class="grow"><b>ما الجديد</b><span class="rz-meta" id="newsS"></span></span></button>
-    <a class="rz-list-btn" id="mail" href="#"><span class="rz-ic" data-icon="mail"></span><span class="grow"><b>أرسل ملاحظة أو اقتراحًا</b><span class="rz-meta">يفتح بريدًا جاهزًا</span></span></a>
-    <a class="rz-list-btn" href="privacy.html"><span class="rz-ic" data-icon="book"></span><span class="grow"><b>سياسة الخصوصية وعن التطبيق</b><span class="rz-meta">التطبيق لا يجمع أي بيانات</span></span></a>
+    <button type="button" class="rz-list-btn" id="mail"><span class="rz-ic" data-icon="mail"></span><span class="grow"><b>أرسل ملاحظة أو اقتراحًا</b><span class="rz-meta">تصلنا مباشرة من داخل التطبيق</span></span></button>
+    <a class="rz-list-btn" href="privacy.html"><span class="rz-ic" data-icon="book"></span><span class="grow"><b>سياسة الخصوصية وعن التطبيق</b><span class="rz-meta">التطبيق لا يجمع بياناتك</span></span></a>
     <span class="rz-meta">نص المصحف برواية حفص عن عاصم بالرسم العثماني.</span>
     <span class="rz-meta" id="ver"></span>
   </section>
@@ -163,10 +163,10 @@
     wipe.hidden = true; $('wipeMsg').textContent = 'تم مسح التقدّم. الإعدادات بقيت كما هي.';
   });
   // about
-  $('mail').href = 'mailto:' + RZ.EMAIL + '?subject=' + encodeURIComponent('رسوخ: ملاحظة');
+  $('mail').addEventListener('click', () => RZ.note('ملاحظة عامة على التطبيق', null, 'اقتراح'));
   const C = window.RZ_CHANGES && RZ_CHANGES[0];
   if(C){ $('newsS').textContent = 'الإصدار ' + C.v; $('news').addEventListener('click', () => RZ.sheet((box, close) => {
-    box.innerHTML = `<b style="font-size:22px">ما الجديد في رسوخ</b><span class="rz-meta">الإصدار ${C.v} · ${AR(C.d)}</span><ul style="margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px">${C.items.map(t => '<li>' + t + '</li>').join('')}</ul>`;
+    box.innerHTML = `<b style="font-size:22px">ما الجديد في رسوخ</b><span class="rz-meta">الإصدار ${C.v}، ${AR(C.d)}</span><ul style="margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px">${C.items.map(t => '<li>' + t + '</li>').join('')}</ul>`;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'rz-btn pri block'; b.textContent = 'تمام'; b.addEventListener('click', close); box.append(b); })); }
   fetch('sw.js').then(r => r.text()).then(t => { const v = (t.match(/const V='([^']+)'/) || [])[1]; $('ver').textContent = 'الإصدار ' + (C ? C.v : '') + (v ? ' · رقم البناء ' + v.replace('rosookh-', '') : '') + (C ? ' · ' + AR(C.d) : ''); }).catch(() => {});
 })();
