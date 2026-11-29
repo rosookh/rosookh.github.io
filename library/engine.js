@@ -632,21 +632,30 @@ const normS = t => t.replace(/_/g, ' ').replace(/[أإآٱ]/g, 'ا').replace(/ة
 const SN = {}; SURAHS.forEach((n, i) => SN[normS(n)] = i + 1);
 function refNum(ref){ const m = (ref || '').match(/^(.+?)[:\s]+(\d+)\s*$/); if(!m) return null; const n = SN[normS(m[1])]; return n ? [n, +m[2]] : null; }
 let AUDIO = null;
-function audioBtn(ref){
-  const r = refNum(ref); if(!r || !navigator.onLine) return '';
-  const file = String(r[0]).padStart(3, '0') + String(r[1]).padStart(3, '0') + '.mp3';
+function playAyah(s, a, btn){ // Husary (muallim) per-ayah recording; btn gets .on while it plays
+  const file = String(s).padStart(3, '0') + String(a).padStart(3, '0') + '.mp3';
   const srcs = ['https://everyayah.com/data/Husary_Muallim_128kbps/' + file, 'https://everyayah.com/data/Husary_128kbps/' + file];
+  if(AUDIO && !AUDIO.paused && AUDIO.dataset.f === file){ AUDIO.pause(); document.querySelectorAll('.on[data-ayah]').forEach(x => x.classList.remove('on')); return; }
+  if(AUDIO){ AUDIO.pause(); document.querySelectorAll('.on[data-ayah]').forEach(x => x.classList.remove('on')); }
+  if(!navigator.onLine){ RZ.toast('الاستماع يحتاج اتصالًا بالإنترنت.'); return; }
+  let k = 0; AUDIO = new Audio(srcs[0]); AUDIO.dataset.f = file; btn.dataset.ayah = file; btn.classList.add('on');
+  AUDIO.onerror = () => { if(++k < srcs.length){ AUDIO.src = srcs[k]; AUDIO.play().catch(() => {}); } else { btn.classList.remove('on'); RZ.toast('تعذّر تشغيل التلاوة. تأكد من الاتصال بالإنترنت.'); } };
+  AUDIO.onended = () => btn.classList.remove('on');
+  AUDIO.play().catch(() => {});
+}
+function audioBtnN(s, a){
   const b = el('button', { type:'button', class:'listen', 'aria-label':'استمع إلى الآية بصوت الشيخ الحصري', html:icon('play') + '<span>استمع</span>' });
-  b.addEventListener('click', e => {
-    e.stopPropagation();
-    if(AUDIO && !AUDIO.paused && AUDIO.dataset.f === file){ AUDIO.pause(); b.classList.remove('on'); return; }
-    if(AUDIO) AUDIO.pause();
-    let k = 0; AUDIO = new Audio(srcs[0]); AUDIO.dataset.f = file; b.classList.add('on');
-    AUDIO.onerror = () => { if(++k < srcs.length){ AUDIO.src = srcs[k]; AUDIO.play().catch(() => {}); } else { b.classList.remove('on'); RZ.toast('تعذّر تشغيل التلاوة. تأكد من الاتصال بالإنترنت.'); } };
-    AUDIO.onended = () => b.classList.remove('on');
-    AUDIO.play().catch(() => {});
-  });
+  b.addEventListener('click', e => { e.stopPropagation(); playAyah(s, a, b); });
   return b;
+}
+function audioBtn(ref){ const r = refNum(ref); return r && navigator.onLine ? audioBtnN(r[0], r[1]) : ''; }
+/* every verse in the lesson cards, glossary and summaries can be tapped to hear its ayah (VREF in lessons.js) */
+const VR = (typeof VREF !== 'undefined') ? VREF : {};
+function verseRef(t){ return VR[String(t || '').replace(/^\s*﴿|﴾\s*$/g, '').trim()]; }
+function sayVerses(root){
+  root.querySelectorAll('.lq, .lqq').forEach(sp => { const r = verseRef(sp.textContent); if(!r || sp.closest('button')) return;
+    sp.classList.add('lsay'); sp.setAttribute('role', 'button'); sp.setAttribute('tabindex', '0'); sp.title = 'اضغط لتسمع الآية';
+    sp.addEventListener('click', e => { e.stopPropagation(); playAyah(r[0], r[1], sp); }); });
 }
 
 /* ---------- share one question: picture card or text with a link ---------- */
@@ -1135,7 +1144,7 @@ function mapBlock(m){ // {t, c:[[title, sub]…]}
 function mnBlock(m){ // {w:'يرملون', l:[[letter, example]…]}: letters light up one by one, tap one to see its example
   const show = el('div', { class:'lmx' }, el('span', { class:'rz-meta' }, 'اضغط على حرف لترى مثاله')), row = el('div', { class:'ls' });
   const btns = m.l.map(([L, ex], i) => el('button', { type:'button', on:{ click:() => pick(i) } }, L));
-  function pick(i){ btns.forEach((b, j) => b.classList.toggle('on', j === i)); show.innerHTML = mk(m.l[i][1]); }
+  function pick(i){ btns.forEach((b, j) => b.classList.toggle('on', j === i)); show.innerHTML = mk(m.l[i][1]); sayVerses(show); }
   row.append(...btns); let i = 0; const tick = () => { if(!row.isConnected) return; if(i < btns.length){ pick(i++); setTimeout(tick, 1100); } }; setTimeout(tick, 700);
   return el('div', { class:'lmn' }, m.w ? el('div', { class:'rz-meta' }, 'تجمعها: «' + m.w + '»') : '', row, show);
 }
@@ -1147,7 +1156,7 @@ function imgBlock(id, cap){ // a makhraj picture from the makharij page; ▶ pla
 }
 function cardBlock(b){
   if(typeof b === 'string') return el('p', { class:'lp', html:mk(b) });
-  if(b.q) return el('div', { class:'lex' }, el('div', {}, el('span', { class:'lqq', html:mk(b.q) }), b.n ? el('small', {}, b.n) : ''), b.r ? audioBtn(b.r) : '');
+  if(b.q){ const vr = !b.r && verseRef(b.q); return el('div', { class:'lex' }, el('div', {}, el('span', { class:'lqq', html:mk(b.q) }), b.n ? el('small', {}, b.n) : ''), b.r ? audioBtn(b.r) : vr && navigator.onLine ? audioBtnN(vr[0], vr[1]) : ''); }
   if(b.big) return el('div', { class:'lbig', html:mk(b.big) });
   if(b.box) return el('div', { class:'lbox', html:mk(b.box) });
   if(b.ol || b.ul) return el(b.ol ? 'ol' : 'ul', { class:'lol' }, (b.ol || b.ul).map(x => el('li', { html:mk(x) })));
@@ -1189,7 +1198,7 @@ function glossLink(root){
 function glossSheet(term){
   RZ.sheet((box, close) => { box.append(el('b', { style:'font-size:22px' }, term), el('p', { style:'margin:0;font-size:16px;line-height:1.9', html:mk(GL[term].d) }),
     el('div', { class:'rz-between' }, el('a', { class:'rz-link', href:'#/glossary', on:{ click:close } }, 'كل المصطلحات'), el('a', { class:'rz-link', href:'#/cards', on:{ click:close } }, 'احفظها بالبطاقات ←')),
-    el('button', { type:'button', class:'rz-btn pri block', on:{ click:close } }, 'تمام')); });
+    el('button', { type:'button', class:'rz-btn pri block', on:{ click:close } }, 'تمام')); sayVerses(box); });
 }
 /* a quick question inside the lesson, after the third card */
 function quickQ(key){
@@ -1215,6 +1224,7 @@ function cardEl(c){
   const card = el('section', { class:'lcard' }, el('span', { class:'ltag ' + tcls }, ic + ' ' + (c.g || '')), el('h2', { class:'lh' }, c.h),
     c.quick ? quickBlock(c.quick) : (c.b || []).map(cardBlock), el('div', { class:'lshade' }));
   if(!c.quick) glossLink(card);
+  sayVerses(card);
   return card;
 }
 function learn(key, k = 0, dir = 0){
@@ -1273,7 +1283,7 @@ function summary(id){
   const card = el('section', { class:'lcard lsum', style:'min-height:0' }, el('span', { class:'ltag t-map' }, '🗺️ ملخّص الباب'), el('h2', { class:'lh' }, short(BANK[id].title)),
     S0.map ? mapBlock(S0.map) : '', S0.tree ? treeBlock(S0.tree) : '', el('h3', { class:'rz-h', style:'margin:8px 0 0' }, 'خمس نقاط للحفظ'),
     el('ol', { class:'pts' }, S0.pts.map(x => el('li', {}, el('span', { html:mk(x) })))));
-  glossLink(card);
+  glossLink(card); sayVerses(card);
   app.append(topBar('ملخّص الباب', '#/path'), card,
     el('div', { class:'rz-between', style:'margin-top:12px;gap:10px' }, el('button', { type:'button', class:'rz-btn', style:'flex:1', on:{ click:() => sumPrint(id) } }, '🖨️ اطبعه'),
       el('button', { type:'button', class:'rz-btn pri', style:'flex:1', on:{ click:() => finalExam(id) } }, '🏆 اختبار ختام الباب')),
@@ -1294,7 +1304,7 @@ function glossary(){
   const draw = () => { const f = AW(q.value.trim()); list.innerHTML = '';
     ALL_IDS.forEach(id => { const ts = GL_TERMS.filter(t => GL[t].ch === id && (!f || AW(t).includes(f))).sort((a, b) => a.localeCompare(b, 'ar')); if(!ts.length) return;
       list.append(el('h3', { class:'rz-h' }, short(BANK[id].title)), ...ts.map(t => el('div', { class:'gl-item' }, el('b', {}, t), el('p', { html:mk(GL[t].d) })))); }); };
-  q.addEventListener('input', draw); draw();
+  q.addEventListener('input', () => { draw(); sayVerses(list); }); draw(); sayVerses(list);
   app.append(topBar('المصطلحات', '#/'), el('p', { class:'rz-meta', style:'margin:0 0 8px' }, plural(GL_TERMS.length, ['مصطلح واحد', 'مصطلحان', 'مصطلحات', 'مصطلحًا']) + ' من أبواب التجويد. وفي الشرح: اضغط على أي مصطلح مسطّر لترى تعريفه.'),
     q, el('a', { class:'rz-btn pri block', href:'#/cards', style:'margin:10px 0' }, '🃏 احفظها بالبطاقات'), list);
 }

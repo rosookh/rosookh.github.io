@@ -241,6 +241,7 @@ button.vw{border-bottom:2px dotted var(--line-strong);border-radius:6px;margin:2
 
 /* batch 10: book pages, card types, trees, mind maps, framed verses, mnemonics, glossary, flashcards, summaries */
 a.pnode{text-decoration:none}
+.lsay{cursor:pointer;border-radius:6px;transition:background .2s}.lsay::after{content:"🔊";font-family:var(--f-ui);font-size:.5em;vertical-align:super;opacity:.55;margin-inline-start:2px}.lsay.on{background:var(--primary-soft);color:var(--primary)}.lex .lsay::after{content:none}
 .lstage{position:relative;perspective:1600px;margin-bottom:12px}
 .lstage::before,.lstage::after{content:"";position:absolute;inset:6px -4px -6px 4px;border-radius:20px;background:var(--surface);border:1px solid var(--line);opacity:.75;z-index:0}
 .lstage::after{inset:12px -8px -12px 8px;opacity:.45;z-index:-1}
