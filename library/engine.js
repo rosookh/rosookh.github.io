@@ -1239,16 +1239,58 @@ function cardEl(c){
   sayVerses(card);
   return card;
 }
+/* lesson pages sized to the screen: a card taller than the room left is split into pages, so a page rarely needs scrolling */
+function bottomBarH(){ // height of the fixed tab bar at the bottom of the screen, if any
+  const e = document.elementFromPoint(innerWidth / 2, innerHeight - 3); let n = e;
+  while(n && n !== document.body){ if(getComputedStyle(n).position === 'fixed') return innerHeight - n.getBoundingClientRect().top; n = n.parentElement; }
+  return 0;
+}
+function pageCards(key, room){
+  const src = lessonCards(key), out = [], probe = el('div', { class:'lstage lprobe' }); app.append(probe);
+  const tall = c => { probe.innerHTML = ''; const e = cardEl(c); e.style.minHeight = '0'; e.append(el('div', { class:'lnav' }, el('button', { type:'button', class:'rz-btn' }, 'التالي'))); probe.append(e); return e.getBoundingClientRect().height; };
+  src.forEach(c => {
+    if(c.quick || !c.b || tall(c) <= room){ out.push(c); return; }
+    const parts = []; let cur = [];
+    const blocks = [];
+    c.b.forEach(b => { // a table too tall for one page is cut by rows, the header row repeated
+      if(!(b.tbl && b.tbl.length > 3) || tall(Object.assign({}, c, { b:[b] })) <= room){ blocks.push(b); return; }
+      let rows = [];
+      b.tbl.slice(1).forEach(r => { if(rows.length && tall(Object.assign({}, c, { b:[{ tbl:[b.tbl[0]].concat(rows, [r]) }] })) > room){ blocks.push({ tbl:[b.tbl[0]].concat(rows) }); rows = [r]; } else rows.push(r); });
+      if(rows.length) blocks.push({ tbl:[b.tbl[0]].concat(rows) });
+    });
+    blocks.forEach(b => { if(cur.length && tall(Object.assign({}, c, { b:cur.concat([b]) })) > room){ parts.push(cur); cur = [b]; } else cur.push(b); });
+    if(cur.length) parts.push(cur);
+    parts.forEach((b, i) => out.push(Object.assign({}, c, { b, part:i + 1, parts:parts.length })));
+  });
+  probe.remove();
+  return out;
+}
+const LZ = () => { const r = app.getBoundingClientRect().width, o = app.offsetWidth; return r && o ? r / o : 1; };
+let LTURN = 0; // time of the last page turn: taps and swipes during a turn are ignored
 function learn(key, k = 0, dir = 0){
   if(!LES_NAME[key]) return home();
   if(!hasCards(key)) return lessonQuiz(key);
-  const cards = LCARDS[key] || (LCARDS[key] = lessonCards(key)), id = key.split(':')[0], li = +key.split(':')[1], n = LESSONS[id].ls.length;
-  k = Math.max(0, Math.min(cards.length - 1, k));
-  const old = dir ? app.querySelector('.lstage>.lcard:not(.turn-out)') : null, oldH = old ? old.offsetHeight : 0, oldClone = old ? old.cloneNode(true) : null;
+  if(dir && Date.now() - LTURN < 700) return;
+  const id = key.split(':')[0], li = +key.split(':')[1], n = LESSONS[id].ls.length;
+  const old = dir ? app.querySelector('.lstage>.lcard:not(.turn-out)') : null, oldClone = old ? old.cloneNode(true) : null;
   app.innerHTML = '';
+  const head = [topBar(LES_NAME[key], '#/path'),
+    el('div', { class:'lhead' }, el('span', { class:'rz-meta' }, short(BANK[id].title) + '، الدرس ' + AR(li + 1) + ' من ' + AR(n)),
+      el('button', { type:'button', class:'ltry', on:{ click:() => lessonQuiz(key, true) } }, '✍️ جرّب'))];
+  const steps = el('div', { class:'lsteps' });
+  app.append(...head, steps);
+  const rev = LREVIEW ? el('div', { class:'lrev' }, '🛈 هذا الشرح جديد وقيد المراجعة.') : '';
+  if(rev) app.append(rev);
+  const room = Math.max(320, innerHeight - app.lastChild.getBoundingClientRect().bottom - bottomBarH() - 14 + scrollY);
+  const sig = innerWidth + 'x' + Math.round(room / 40);
+  let cards = LCARDS[key];
+  if(!cards || cards.sig !== sig){ cards = LCARDS[key] = pageCards(key, room); cards.sig = sig; }
+  k = Math.max(0, Math.min(cards.length - 1, k));
+  if(rev && k > 0) rev.remove();
+  cards.forEach((_, i) => steps.append(el('i', { class: i <= k ? 'on' : '' })));
   const c = cards[k], lastLes = li === n - 1, sum = lastLes && SUMS[id];
-  const steps = el('div', { class:'lsteps' }, cards.map((_, i) => el('i', { class: i <= k ? 'on' : '' })));
-  const card = cardEl(c);
+  const card = cardEl(c); card.style.minHeight = (room / LZ()) + 'px';
+  if(c.parts > 1) card.querySelector('.ltag').append(el('small', { class:'lpart' }, ' ' + AR(c.part) + '/' + AR(c.parts)));
   const nav = el('div', { class:'lnav' },
     k > 0 ? el('button', { type:'button', class:'rz-btn', on:{ click:() => learn(key, k - 1, -1) } }, '→ السابق') : '',
     k < cards.length - 1 ? el('button', { type:'button', class:'rz-btn pri', on:{ click:() => learn(key, k + 1, 1) } }, 'التالي ←')
@@ -1256,20 +1298,19 @@ function learn(key, k = 0, dir = 0){
   card.insertBefore(nav, card.querySelector('.lshade'));
   if(k === cards.length - 1 && sum) card.insertBefore(el('a', { class:'rz-btn block', style:'margin-top:8px', href:'#/sum/' + id }, '🗺️ ملخّص الباب'), card.querySelector('.lshade'));
   const stage = el('div', { class:'lstage' }, card);
-  app.append(topBar(LES_NAME[key], '#/path'),
-    el('div', { class:'rz-meta', style:'margin:-6px 0 0' }, short(BANK[id].title) + '، الدرس ' + AR(li + 1) + ' من ' + AR(n)),
-    el('div', { class:'lmode' }, el('span', { class:'on' }, '📖 اقرأ'), el('button', { type:'button', on:{ click:() => lessonQuiz(key, true) } }, '✍️ جرّب')),
-    steps, LREVIEW && k === 0 ? el('div', { class:'lrev' }, '🛈 هذا الشرح جديد وقيد المراجعة.') : '', stage,
+  app.append(stage,
     el('button', { type:'button', class:'rz-link small lnote', on:{ click:() => RZ.note('شرح «' + LES_NAME[key] + '»، البطاقة ' + AR(k + 1) + ': ' + (c.h || ''), { 'رقم البطاقة': key + ':' + k }, 'خطأ في سؤال أو شرح') } }, '✎ ملاحظة على هذه البطاقة'));
-  // turn the page like a book: forward = the old page turns away; back = the earlier page turns in over it
-  if(oldClone){ stage.style.minHeight = Math.max(oldH, card.offsetHeight) + 'px';
-    if(dir > 0){ oldClone.classList.add('turn-out'); stage.append(oldClone); setTimeout(() => { oldClone.remove(); stage.style.minHeight = ''; }, 680); }
-    else { card.replaceWith(oldClone); stage.append(card); card.classList.add('turn-in'); setTimeout(() => { oldClone.replaceWith(card); card.classList.remove('turn-in'); stage.style.minHeight = ''; }, 680); } }
-  // swipe: left = next (RTL reading), right = previous
-  let x0 = null;
-  stage.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive:true });
-  stage.addEventListener('touchend', e => { if(x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
-    if(dx < -60 && k < cards.length - 1) learn(key, k + 1, 1); else if(dx > 60 && k > 0) learn(key, k - 1, -1); }, { passive:true });
+  // turn the page like an Arabic book: forward, the old page lifts from its left edge and turns over to the right
+  if(oldClone){ LTURN = Date.now(); oldClone.style.minHeight = (room / LZ()) + 'px';
+    if(dir > 0){ oldClone.classList.add('turn-out'); stage.append(oldClone); setTimeout(() => oldClone.remove(), 600); }
+    else { oldClone.classList.add('turn-away'); stage.append(oldClone); card.classList.add('turn-back'); setTimeout(() => { oldClone.remove(); card.classList.remove('turn-back'); }, 600); } }
+  // swipe like turning a page of an Arabic book: finger moves right = next, left = previous
+  let x0 = null, y0 = 0;
+  stage.addEventListener('touchstart', e => { const t = e.target.closest('.limgs, .ltblw, .lmap, table, video, input');
+    x0 = t && t.scrollWidth > t.clientWidth + 4 ? null : e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive:true });
+  stage.addEventListener('touchend', e => { if(x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if(Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+    if(dx > 0 && k < cards.length - 1) learn(key, k + 1, 1); else if(dx < 0 && k > 0) learn(key, k - 1, -1); }, { passive:true });
   scrollTo(0, 0);
 }
 /* «راجع الشرح» after a wrong answer: the card of the lesson that best matches the question */
