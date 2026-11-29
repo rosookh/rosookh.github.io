@@ -145,7 +145,7 @@
   /* a title per chapter: earned with 3 stars in that chapter's test */
   const TITLES = [['l1c1','📜','عارف المقدمات'],['l1c2','🏅','فارس النون الساكنة'],['l1c3','🎵','حارس الغنة'],['l1c4','🌊','محترف المدود'],
     ['l2c1','🎯','خبير المخارج'],['l2c2','💎','سيد الصفات والقلقلة'],['l2c3','⚖️','ميزان التفخيم والترقيق'],['l2c4','🔗','ضابط الإدغام'],['l2c5','🪝','صاحب اللامات'],
-    ['l3c1','🚪','مُحكِم البدء'],['l3c2','🛑','أمير الوقف'],['l3c3','✂️','حافظ المقطوع والموصول'],['l3c4','🎀','دقيق التاءات'],['l3c5','🖋️','متقن الإثبات والحذف']]
+    ['l3c1','🚪','مُحكِم البدء'],['l3c2','🛑','أمير الوقف'],['l3c3','✂️','حافظ المقطوع والموصول'],['l3c4','🎀','دقيق التاءات'],['l3c5','🖋️','متقن الإثبات والحذف'],['l4c1','📿','صاحب الإسناد'],['l4c2','🎚️','ضابط الموازين']]
     .map(([ch, e, t]) => ({ id:'t_' + ch, ch, e, t, ok: () => { const L = ls.get('tajweed-library-v1', {}); if(((L.stars || {})[ch] || 0) >= 3) return true;
       /* or every lesson of the chapter crowned (3 stars) in the lessons path */
       const c = (typeof LESSONS !== 'undefined' && LESSONS[ch]) || (window.RZ_LESSONS || []).flatMap(l => l.ch).find(x => x.id === ch), n = c ? c.ls.length : 0, les = L.les || {};

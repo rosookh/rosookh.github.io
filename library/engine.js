@@ -515,7 +515,7 @@ const reached = id => reachedIds().includes(id);
 function noteWhere(){ try{ const R = reachedIds(), todo = i => ((LESSONS[i] || {}).ls || []).findIndex((_, j) => !save.les[i + ':' + j]);
   const id = R.find(i => todo(i) >= 0) || R[R.length - 1], L = (LESSONS[id] || {}).ls || [], k = todo(id);
   ls.set('rz-where', { ch:WH_NAME[id] || short(BANK[id].title), les:k >= 0 ? L[k] : '', who:R.includes('l2c2') }); RZ.syncState(); }catch(e){} }
-const WH_NAME = { l1c1:'مدخل إلى التجويد', l1c2:'النون الساكنة والتنوين', l1c3:'الميم الساكنة والغنة', l1c4:'المد', l2c1:'المخارج', l2c2:'الصفات', l2c3:'التفخيم والترقيق', l2c4:'الإظهار والإدغام', l2c5:'اللامات الساكنة', l3c1:'البدء بالكلمة', l3c2:'الوقف والابتداء', l3c3:'المقطوع والموصول', l3c4:'هاء وتاء التأنيث', l3c5:'الإثبات والحذف' };
+const WH_NAME = { l1c1:'مدخل إلى التجويد', l1c2:'النون الساكنة والتنوين', l1c3:'الميم الساكنة والغنة', l1c4:'المد', l2c1:'المخارج', l2c2:'الصفات', l2c3:'التفخيم والترقيق', l2c4:'الإظهار والإدغام', l2c5:'اللامات الساكنة', l3c1:'البدء بالكلمة', l3c2:'الوقف والابتداء', l3c3:'المقطوع والموصول', l3c4:'هاء وتاء التأنيث', l3c5:'الإثبات والحذف', l4c1:'الإجازة وأصول حفص', l4c2:'موازين الحروف' };
 function wLines(t){ if(t.length <= 11) return [t]; const w = t.split(' '); let a = '', b = ''; w.forEach(x => { if(!b && (a + ' ' + x).trim().length <= 12) a = (a + ' ' + x).trim(); else b = (b + ' ' + x).trim(); }); return b ? [a, b] : [a]; }
 function wheel(){
   app.innerHTML = '';
@@ -1148,10 +1148,22 @@ function mnBlock(m){ // {w:'يرملون', l:[[letter, example]…]}: letters li
   row.append(...btns); let i = 0; const tick = () => { if(!row.isConnected) return; if(i < btns.length){ pick(i++); setTimeout(tick, 1100); } }; setTimeout(tick, 700);
   return el('div', { class:'lmn' }, m.w ? el('div', { class:'rz-meta' }, 'تجمعها: «' + m.w + '»') : '', row, show);
 }
-function imgBlock(id, cap){ // a makhraj picture from the makharij page; ▶ plays its video when there is one
-  const box = el('div', { class:'limg' }), img = el('img', { src:'../makharij/img/' + id + '.webp', alt:cap || '', loading:'lazy' });
-  box.append(img, cap ? el('div', { class:'cap' }, cap) : '');
-  if(id !== 'm28' && id !== 'rest') box.append(el('button', { type:'button', class:'rz-link small', on:{ click:e => { const v = el('video', { src:'../makharij/mov/' + id + '.mp4', controls:'', autoplay:'', playsinline:'', muted:'' }); img.replaceWith(v); e.target.remove(); } } }, '▶ شاهد الحركة'));
+const NOMOV = new Set(['m28', 'rest']);
+function makhMedia(id, alt){ // the makhraj video plays by itself (muted, looping) while on screen; a picture where there is no video
+  const poster = '../makharij/img/' + id + '.webp';
+  if(NOMOV.has(id)) return el('img', { src:poster, alt:alt || '', loading:'lazy' });
+  const v = el('video', { src:'../makharij/mov/' + id + '.mp4', poster, muted:'', loop:'', playsinline:'', preload:'none', 'aria-label':alt || '' });
+  v.muted = true;
+  v.addEventListener('click', () => v.paused ? v.play().catch(() => {}) : v.pause());
+  MOVOBS.observe(v);
+  return v;
+}
+const MOVOBS = new IntersectionObserver(es => es.forEach(e => { const v = e.target;
+  if(!v.isConnected){ MOVOBS.unobserve(v); return; }
+  if(e.isIntersecting) v.play().catch(() => {}); else v.pause(); }), { threshold:0.5 });
+function imgBlock(id, cap){
+  const box = el('div', { class:'limg' });
+  box.append(makhMedia(id, cap), cap ? el('div', { class:'cap' }, cap) : '');
   return box;
 }
 function cardBlock(b){
@@ -1168,7 +1180,7 @@ function cardBlock(b){
   if(b.map) return mapBlock(b.map);
   if(b.mn) return mnBlock(b.mn);
   if(b.img) return imgBlock(b.img, b.cap);
-  if(b.imgs) return el('div', { class:'limgs' }, b.imgs.map(([id, cap]) => el('figure', {}, el('img', { src:'../makharij/img/' + id + '.webp', alt:cap, loading:'lazy' }), el('figcaption', {}, cap))));
+  if(b.imgs) return el('div', { class:'limgs' }, b.imgs.map(([id, cap]) => el('figure', {}, makhMedia(id, cap), el('figcaption', {}, cap))));
   return '';
 }
 /* card type: colour and icon on the tag */
