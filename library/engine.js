@@ -1161,9 +1161,24 @@ function makhMedia(id, alt){ // the makhraj video plays by itself (muted, loopin
 const MOVOBS = new IntersectionObserver(es => es.forEach(e => { const v = e.target;
   if(!v.isConnected){ MOVOBS.unobserve(v); return; }
   if(e.isIntersecting) v.play().catch(() => {}); else v.pause(); }), { threshold:0.5 });
+// the sheikh's recording of each letter, sakin after a hamza with fatha (أَبْ، أَتْ…), used with his permission
+const LSND = {'ب':['أَبْ','s01'],'ت':['أَتْ','s02'],'ث':['أَثْ','s03'],'ج':['أَجْ','s04'],'ح':['أَحْ','s05'],'خ':['أَخْ','s06'],'د':['أَدْ','s07'],'ذ':['أَذْ','s08'],'ر':['أَرْ','s09'],'ز':['أَزْ','s10'],'س':['أَسْ','s11'],'ش':['أَشْ','s12'],'ص':['أَصْ','s13'],'ض':['أَضْ','s14'],'ط':['أَطْ','s15'],'ظ':['أَظْ','s16'],'ع':['أَعْ','s17'],'غ':['أَغْ','s18'],'ف':['أَفْ','s19'],'ق':['أَقْ','s20'],'ك':['أَكْ','s21'],'ل':['أَلْ','s22'],'م':['أَمْ','s23'],'ن':['أَنْ','s24'],'و':['أَوْ','s25'],'هـ':['أَهْ','s26'],'ي':['أَيْ','s27'],'ء':['أَأْ','s28']};
+const CAPSND = {'الهمزة والهاء':['ء','هـ'],'العين':['ع'],'الحاء':['ح'],'الغين':['غ'],'الخاء':['خ'],'القاف':['ق'],'الكاف':['ك'],'الجيم':['ج'],'الشين':['ش'],'الياء غير المدية':['ي'],'الضاد':['ض'],'اللام':['ل'],'النون':['ن'],'الراء':['ر'],'الطاء':['ط'],'الدال والتاء':['د','ت'],'الظاء':['ظ'],'الذال والثاء':['ذ','ث'],'الصاد':['ص'],'السين والزاي':['س','ز'],'الفاء':['ف'],'الميم':['م'],'الباء':['ب'],'الواو غير المدية':['و']};
+let LSA = null;
+function sndBtns(cap){
+  const ks = CAPSND[cap]; if(!ks) return '';
+  return el('div', { class:'lsnd' }, ks.map(k => { const [syl, f] = LSND[k];
+    const b = el('button', { type:'button', class:'lsb', 'aria-label':'استمع: ' + syl }, '🔊 ' + syl);
+    b.addEventListener('click', e => { e.stopPropagation();
+      if(LSA){ LSA.pause(); document.querySelectorAll('.lsb.on').forEach(x => x.classList.remove('on')); }
+      LSA = new Audio('../makharij/snd/' + f + '.mp3'); b.classList.add('on');
+      LSA.onended = LSA.onerror = () => b.classList.remove('on');
+      LSA.play().catch(() => b.classList.remove('on')); });
+    return b; }));
+}
 function imgBlock(id, cap){
   const box = el('div', { class:'limg' });
-  box.append(makhMedia(id, cap), cap ? el('div', { class:'cap' }, cap) : '');
+  box.append(makhMedia(id, cap), cap ? el('div', { class:'cap' }, cap) : '', sndBtns(cap));
   return box;
 }
 function cardBlock(b){
@@ -1180,7 +1195,7 @@ function cardBlock(b){
   if(b.map) return mapBlock(b.map);
   if(b.mn) return mnBlock(b.mn);
   if(b.img) return imgBlock(b.img, b.cap);
-  if(b.imgs) return el('div', { class:'limgs' }, b.imgs.map(([id, cap]) => el('figure', {}, makhMedia(id, cap), el('figcaption', {}, cap))));
+  if(b.imgs) return el('div', { class:'limgs' }, b.imgs.map(([id, cap]) => el('figure', {}, makhMedia(id, cap), el('figcaption', {}, cap), sndBtns(cap))));
   return '';
 }
 /* card type: colour and icon on the tag */

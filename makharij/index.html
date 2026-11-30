@@ -281,7 +281,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 
 </div>
 
-<script>const AUDIO={}; // يُملأ عند وصول تسجيلات الشيخ</script>
+<script src="audio.js"></script>
 <script>
 (function(){
 const ar = n => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -588,7 +588,7 @@ async function play(src,btn){
 function renderSound(k,auto){
   const box=$('pSound'); const a=(typeof AUDIO!=='undefined')&&AUDIO[k];
   stopSound(); document.querySelectorAll('video.lesson').forEach(v=>v.pause());
-  if(!a){ box.className='sound empty'; box.textContent='تسجيل صوت الحرف قادم قريبًا. استمع إليه الآن من رابط الشيخ شاهر السيدي في الأسفل.'; return; }
+  if(!a){ box.className='sound empty'; box.textContent='لا يوجد تسجيل ساكن لهذا المخرج. استمع إليه من رابط الشيخ شاهر السيدي في الأسفل.'; return; }
   box.className='sound';
   box.innerHTML='<b>صوت الشيخ</b>';
   const b1=document.createElement('button');b1.type='button';b1.className='pill';b1.setAttribute('aria-pressed','false');b1.textContent='🔊 '+a.syl;
