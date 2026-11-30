@@ -586,11 +586,11 @@ async function play(src,btn){
   }
 }
 function renderSound(k,auto){
-  const box=$('pSound'); const a=(typeof AUDIO!=='undefined')&&AUDIO[k];
+  const box=$('pSound'); let a=(typeof AUDIO!=='undefined')&&AUDIO[k]; if(a&&k==='ر'&&vowel==='kasr'&&a.kasr) a=a.kasr;
   stopSound(); document.querySelectorAll('video.lesson').forEach(v=>v.pause());
   if(!a){ box.className='sound empty'; box.textContent='لا يوجد تسجيل ساكن لهذا المخرج. استمع إليه من رابط الشيخ شاهر السيدي في الأسفل.'; return; }
   box.className='sound';
-  box.innerHTML='<b>صوت الشيخ</b>';
+  box.innerHTML='<b>نطق الحرف</b>';
   const b1=document.createElement('button');b1.type='button';b1.className='pill';b1.setAttribute('aria-pressed','false');b1.textContent='🔊 '+a.syl;
   b1.addEventListener('click',()=>play(a.clip,b1));
   let b2=null;
