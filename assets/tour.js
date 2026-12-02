@@ -47,7 +47,9 @@
         const img = document.createElement('img'); img.src = RZ.base + 'icons/icon-192.png'; img.alt = 'شعار رسوخ'; img.style.cssText = 'width:72px;height:72px;border-radius:20px;align-self:center';
         const lab = document.createElement('b'); lab.textContent = 'بماذا نناديك؟ (اختياري)';
         const note = document.createElement('span'); note.className = 'rz-meta'; note.textContent = 'يظهر الاسم في التحية فقط، ويبقى على جوالك.';
-        bd.append(img, lab, name, note);
+        const why = document.createElement('div'); why.className = 'rz-card'; why.style.cssText = 'background:var(--primary-soft);border-color:var(--primary);line-height:1.8;font-weight:600';
+        why.textContent = 'رسوخ لا يغني عن التلقّي على يد معلم متقن. هدفه أن يرسّخ ما تعلّمته مع معلمك، بتجربة ممتعة من الأسئلة والألعاب والمراجعة.';
+        bd.append(img, why, lab, name, note);
       } else if(step === 1){
         head('وصلت مع أستاذك إلى أي درس؟', 'منه تأتي أسئلة تحدّي اليوم و«صمّم اختبارك»');
         const note = document.createElement('span'); note.className = 'rz-meta'; note.textContent = 'تُختار الأسئلة من هذا الدرس وكل ما قبله. يمكنك تغييره متى شئت من الإعدادات.';
@@ -73,7 +75,7 @@
       } else {
         head('قبل أن تبدأ', 'التطبيق وسيلة مساعدة');
         const p = document.createElement('div'); p.className = 'rz-card';
-        p.innerHTML = '<span>المرجع في الأداء هو التلقّي من المعلم المتقن، والتطبيق يساعدك على المراجعة والتثبيت.</span><span class="rz-meta">يعمل التطبيق بلا إنترنت، وكل تقدّمك محفوظ على جوالك فقط.</span>';
+        p.innerHTML = '<span>رسوخ لا يغني عن التلقّي على يد معلم متقن. هدفه أن يرسّخ ما تعلّمته مع معلمك، بتجربة ممتعة من الأسئلة والألعاب والمراجعة.</span><span class="rz-meta">يعمل التطبيق بلا إنترنت، وكل تقدّمك محفوظ على جوالك فقط.</span>';
         const nb = btn('فعّل تذكيرًا يوميًا بتحدّي اليوم', '', async () => { nb.disabled = true; const m = await RZ.enableNotif(); nb.textContent = m; });
         nb.style.minHeight = '52px'; if(RZ.settings().notif){ nb.disabled = true; nb.textContent = 'التذكير مفعّل'; }
         bd.append(p, nb);

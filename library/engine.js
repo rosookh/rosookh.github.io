@@ -1032,6 +1032,7 @@ function share(){
   });
   app.append(topBar('شارك اختبارًا'),
     el('p', { class:'rz-meta', style:'margin:0' }, 'للمعلمين والمجموعات: اختر الدروس والمستوى وعدد الأسئلة، فيتكوّن رابط واحد. كل من يفتحه يحلّ الأسئلة نفسها بالترتيب نفسه، ويعمل بلا تسجيل.'),
+    el('p', { class:'rz-card', style:'margin:0;background:var(--primary-soft);border-color:var(--primary);line-height:1.8;font-weight:600' }, 'رسوخ لا يغني عن المعلم المتقن. هو عون لك لترسيخ ما تعلّمه طلابك معك، بتجربة ممتعة من الأسئلة والألعاب والمراجعة.'),
     el('section', { class:'rz-card' }, el('span', { class:'rz-meta' }, 'اسم الاختبار (اختياري)'), name),
     el('section', { class:'rz-card' }, el('span', { class:'rz-meta' }, 'الدروس'), lessonPicker(sel, refresh, true)),
     el('section', { class:'rz-card' }, el('span', { class:'rz-meta' }, 'مستوى الصعوبة'), ...lvChips(SH.lvl, k => { SH.lvl = k; keep(); out.hidden = true; })),
