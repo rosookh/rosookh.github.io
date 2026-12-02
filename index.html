@@ -143,6 +143,7 @@
       <a class="rz-tile c-gold" href="library/#/riddle" id="riddle"><span data-icon="question"></span><b>حزيرة اليوم</b><span class="rz-meta">سؤال جديد كل يوم</span></a>
       <a class="rz-tile c-green" href="library/#/wheel"><span data-icon="wheel"></span><b>دولاب التجويد</b><span class="rz-meta">أدِره واختبر نفسك</span></a>
       <a class="rz-tile c-wine" href="library/#/duel"><span data-icon="duel"></span><b>تحدَّ صديقًا</b><span class="rz-meta">العب ثم أرسل له التحدّي</span></a>
+      <a class="rz-tile c-green" href="games/sayd.html" data-need="l1c2"><span data-icon="bow"></span><b>صيد الأحكام</b><span class="rz-meta">اصطد أحكام النون والميم</span></a>
       <a class="rz-tile c-ocean" href="games/sukkan.html" data-need="l2c1"><span data-icon="tower"></span><b>أرجع السكان</b><span class="rz-meta">رتّب الحروف في طوابقها</span></a>
       <a class="rz-tile c-sand" href="games/sifni.html" data-need="l2c2"><span data-icon="traits"></span><b>أوصفني</b><span class="rz-meta">صفات كل حرف</span></a>
       <a class="rz-tile c-sage" href="library/#/who" data-need="l2c2"><span data-icon="who"></span><b>من أنا؟</b><span class="rz-meta">خمّن الحرف من صفاته</span></a>
@@ -192,7 +193,7 @@
     const reached = RZ.reachedChapters();
     document.querySelectorAll('[data-need]').forEach(a => { const ok = reached.includes(a.dataset.need), meta = a.querySelector('.rz-meta');
       if(!a.dataset.m) a.dataset.m = meta.textContent;
-      a.classList.toggle('locked', !ok); meta.textContent = ok ? a.dataset.m : 'تُفتح بعد ' + (a.dataset.need === 'l2c1' ? 'باب المخارج' : 'باب الصفات'); });
+      a.classList.toggle('locked', !ok); meta.textContent = ok ? a.dataset.m : 'تُفتح بعد ' + ({ l1c2:'باب النون الساكنة والتنوين', l2c1:'باب المخارج' }[a.dataset.need] || 'باب الصفات'); });
   }
   paint();
   // the two blocks: «ادرس واختبر» and «ميدان التحدّي»; remember the last one opened

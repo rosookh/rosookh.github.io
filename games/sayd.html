@@ -85,6 +85,7 @@
   let CH = null; (() => { const c = RZ.challengeIn(); if(!c) return; const [k, sd, p] = c.c.split('.');
     if(STAGES.some(s => s.k === k) && +sd > 0 && +p >= 0){ CH = { k, sd:+sd, p:+p, n:c.n }; stg = k; } })();
   function rng(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const BACK = /[?&]w=1/.test(location.search) ? '../library/#/wheel' : '../';
   const esc = s => s.replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' })[c]);
   const qhtml = w => w[5].map(([t, h]) => h ? '<span class="h">' + esc(t) + '</span>' : esc(t)).join('');
   const plain = w => w[5].map(x => x[0]).join('');
@@ -98,7 +99,7 @@
   function home(){
     stop(); app.innerHTML = '';
     const top = document.createElement('div'); top.className = 'rz-top'; top.style.margin = '0 -8px';
-    top.innerHTML = '<a class="rz-icon" href="../" aria-label="رجوع" data-icon="back"></a><h1 class="rz-title" style="font-size:20px;margin:0">🏹 صيد الأحكام</h1>';
+    top.innerHTML = '<a class="rz-icon" href="' + BACK + '" aria-label="رجوع" data-icon="back"></a><h1 class="rz-title" style="font-size:20px;margin:0">🏹 صيد الأحكام</h1>';
     app.append(top);
     if(CH){ const cb = document.createElement('div'); cb.className = 'chb';
       cb.innerHTML = '🏁 <b></b>: اجمع أكثر من ' + AR(CH.p) + ' نقطة في «' + STAGES.find(s => s.k === CH.k).t + '»، مع نفس العصافير.';
@@ -151,6 +152,7 @@
   function pill(){ const m = $('ms'), r = G.missions[G.mi];
     m.innerHTML = '🎯 اصطد ' + RN[r] + '! <span class="dots">' + '●'.repeat(G.got) + '○'.repeat(NEED - G.got) + '</span>'; m.style.background = RC[r]; }
   function setMission(i){
+    if(i){ G.prev = G.missions[G.mi]; G.prevUntil = G.t + 3500; }
     G.mi = i; G.got = 0; pill(); const m = $('ms');
     m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop');
     if(i){ RZ.buzz([40, 60, 40]); G.hold = 1700;
@@ -191,13 +193,24 @@
     const ang = p => { const o = bowPos(); let a = Math.atan2(p.y - o.y, p.x - o.x); if(a > -0.12) a = p.x < o.x ? -Math.PI + .12 : -.12; return a; };
     const show = a => { const o = bowPos(); aim.hidden = false; aim.style.width = Math.hypot(f.clientWidth, f.clientHeight) + 'px'; aim.style.transform = `translate(${o.x}px,${o.y - 28}px) rotate(${a}rad)`;
       bow.style.transform = `rotate(${a + Math.PI / 2}rad)`; $('str').setAttribute('d', 'M14 58 L48 72 L82 58'); $('nock').setAttribute('transform', 'translate(0 14)'); };
-    f.addEventListener('pointerdown', e => { if(G.over || G.paused || e.target.closest('.bird')) return; e.preventDefault(); try{ f.setPointerCapture(e.pointerId); }catch(x){} G.aiming = ang(pt(e)); show(G.aiming); });
-    f.addEventListener('pointermove', e => { if(G && G.aiming != null){ G.aiming = ang(pt(e)); show(G.aiming); } });
-    const rel = () => { if(!G || G.aiming == null) return; aim.hidden = true; $('str').setAttribute('d', 'M14 58 L48 58 L82 58'); $('nock').removeAttribute('transform'); shoot(G.aiming, null); G.aiming = null; };
+    f.addEventListener('pointerdown', e => { if(G.over || G.paused || e.target.closest('.bird')) return; e.preventDefault(); try{ f.setPointerCapture(e.pointerId); }catch(x){}
+      G.p0 = pt(e); G.moved = false; G.aiming = ang(G.p0); show(G.aiming); });
+    f.addEventListener('pointermove', e => { if(G && G.aiming != null){ const p = pt(e); if(Math.hypot(p.x - G.p0.x, p.y - G.p0.y) > 12) G.moved = true; G.aiming = ang(p); show(G.aiming); } });
+    const rel = e => { if(!G || G.aiming == null) return; aim.hidden = true; $('str').setAttribute('d', 'M14 58 L48 58 L82 58'); $('nock').removeAttribute('transform');
+      /* a tap that just missed a bird counts as a tap on the nearest bird */
+      if(!G.moved){ const p = G.p0, near = G.birds.filter(b => !b.dead).map(b => { const c = center(b); return [b, Math.max(0, Math.abs(p.x - c.x) - b.bw / 2) + Math.max(0, Math.abs(p.y - c.y) - b.bh / 2)]; }).filter(x => x[1] < 40).sort((a, b) => a[1] - b[1])[0];
+        if(near){ G.aiming = null; return shoot(null, near[0]); } }
+      shoot(G.aiming, null); G.aiming = null; };
     f.addEventListener('pointerup', rel); f.addEventListener('pointercancel', () => { if(G){ G.aiming = null; aim.hidden = true; } });
   }
   function shoot(a, b){
     const o = bowPos(); o.y -= 28;
+    /* an aimed shot goes to the bird the aim line points at most closely, never to a bird that only crosses its way */
+    if(!b){ const dx = Math.cos(a), dy = Math.sin(a); let best = null;
+      G.birds.forEach(x => { if(x.dead) return; const c = center(x), vx = c.x - o.x, vy = c.y - o.y, along = vx * dx + vy * dy; if(along <= 0) return;
+        const perp = Math.abs(vx * dy - vy * dx), lim = Math.abs(dy) * (x.bw / 2) + Math.abs(dx) * (x.bh / 2) + 14, sc = perp / lim;
+        if(sc < 1 && (!best || sc < best[1])) best = [x, sc]; });
+      if(best) b = best[0]; }
     if(b){ const c = center(b); a = Math.atan2(c.y - o.y, c.x - o.x); $('bow').style.transform = `rotate(${a + Math.PI / 2}rad)`; }
     const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); el.setAttribute('viewBox', '0 0 44 8'); el.classList.add('arrow');
     el.innerHTML = '<line x1="2" y1="4" x2="34" y2="4" stroke="#5B4636" stroke-width="2.4"/><path d="M34 0 L44 4 L34 8z" fill="#55606E"/><path d="M0 1 L7 4 L0 7z" fill="#C2410C"/>';
@@ -212,6 +225,10 @@
       const wn = document.createElement('div'); wn.className = 'won q ok'; wn.style.left = Math.max(70, Math.min(G.f.clientWidth - 70, c.x)) + 'px'; wn.style.top = (c.y - 10) + 'px';
       wn.innerHTML = qhtml(b.w) + '<small>+' + AR(10) + ' ' + RN[b.w[0]] + '</small>'; G.f.append(wn); setTimeout(() => wn.remove(), 1400);
       b.el.remove(); RZ.buzz(25);
+    } else if(b.w[0] === G.prev && G.t < G.prevUntil){
+      /* a bird of the ruling that just ended: no heart lost, only a reminder */
+      b.vx *= 3.2; b.flee = true; b.el.classList.add('gone');
+      const y = $('why'); y.innerHTML = 'هذا العصفور من الحكم السابق. المطلوب الآن: <b>' + RN[target()] + '</b>'; y.hidden = false; clearTimeout(G.whyT); G.whyT = setTimeout(() => { y.hidden = true; }, 2500);
     } else {
       G.hearts--; $('hr').textContent = '❤️'.repeat(Math.max(0, G.hearts)) + '🤍'.repeat(3 - Math.max(0, G.hearts));
       G.wrong.push(b.w); b.vx *= 3.2; b.flee = true; b.el.classList.add('gone');
@@ -238,7 +255,7 @@
       /* move in small steps so a slow frame cannot make the arrow jump over a bird */
       const dist = r.v * dt / 1000, n = Math.max(1, Math.ceil(dist / 12)); let tg = null;
       for(let k = 0; k < n && !tg; k++){ r.x += Math.cos(r.a) * dist / n; r.y += Math.sin(r.a) * dist / n;
-        tg = G.birds.find(b => !b.dead && (!r.home || b === r.home) && r.x > b.x - 4 && r.x < b.x + b.bw + 4 && r.y > b.y + Math.sin(b.ph) * 5 - 4 && r.y < b.y + Math.sin(b.ph) * 5 + b.bh + 4); }
+        tg = r.home && G.birds.find(b => !b.dead && b === r.home && r.x > b.x - 4 && r.x < b.x + b.bw + 4 && r.y > b.y + Math.sin(b.ph) * 5 - 4 && r.y < b.y + Math.sin(b.ph) * 5 + b.bh + 4); }
       r.el.style.transform = `translate3d(${r.x}px,${r.y}px,0) rotate(${r.a}rad)`;
       if(tg){ hit(tg); r.el.remove(); return false; }
       if(r.home && r.home.dead){ r.el.remove(); return false; }
@@ -252,7 +269,7 @@
     document.removeEventListener('visibilitychange', g.vis);
     app.innerHTML = '';
     const top = document.createElement('div'); top.className = 'rz-top'; top.style.margin = '0 -8px';
-    top.innerHTML = '<a class="rz-icon" href="../" aria-label="رجوع" data-icon="back"></a><h1 class="rz-title" style="font-size:20px;margin:0">🏹 صيد الأحكام</h1>'; app.append(top);
+    top.innerHTML = '<a class="rz-icon" href="' + BACK + '" aria-label="رجوع" data-icon="back"></a><h1 class="rz-title" style="font-size:20px;margin:0">🏹 صيد الأحكام</h1>'; app.append(top);
     const c = document.createElement('section'); c.className = 'rz-card done';
     c.innerHTML = `<div class="big">${g.hearts <= 0 ? '💔' : g.wrong.length ? '🏹' : '🏆'}</div><b>${g.hearts <= 0 ? 'انتهت القلوب!' : g.wrong.length ? 'انتهت الجولة!' : 'جولة بلا خطأ واحد!'}</b>
       <span class="rz-meta">النقاط ${AR(g.score)}، الإصابات الصحيحة ${AR(g.hits)}${rec ? '، رقم قياسي جديد 🎉' : ''}</span>`;
