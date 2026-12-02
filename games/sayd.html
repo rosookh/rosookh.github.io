@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2F5D50">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../assets/rz.css">
+<script src="../assets/rz.js"></script>
+<title>صيد الأحكام · رسوخ</title>
+</head><body data-nav="home">
+<style>
+.wrap{max-width:720px;margin:0 auto;padding:max(14px,env(safe-area-inset-top,0px)) 14px calc(var(--nav-h) + 24px);display:flex;flex-direction:column;gap:12px}
+.lvls{display:flex;gap:6px;flex-wrap:wrap}
+.how{display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.8}
+.chb{background:var(--primary-soft);border:1.5px solid var(--primary);border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.7}
+.chb b{color:var(--primary)}
+.chr{border-radius:12px;padding:10px 12px;font-weight:700;width:100%}.chr.win{background:var(--good-soft);color:var(--good-ink)}.chr.lose{background:var(--bad-soft);color:var(--bad-ink)}
+.done{text-align:center;align-items:center}.done .big{font-size:46px}
+.rev{display:flex;flex-direction:column;gap:6px;width:100%;text-align:start}
+.rev div{background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.7}
+.q{font-family:var(--f-q);font-size:21px;line-height:1.5}
+.q .h{color:#C2410C}.q.ok .h{color:var(--good)}
+/* the field */
+.field{position:relative;height:calc(100vh - 40px - var(--nav-h) - env(safe-area-inset-bottom,0px));height:calc(100dvh - 40px - var(--nav-h) - env(safe-area-inset-bottom,0px));min-height:420px;border-radius:18px;overflow:hidden;
+  background:linear-gradient(180deg,#CFE6F2 0%,#EAF4F8 62%,#E5EEDC 100%);touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid var(--line)}
+:root[data-theme="dark"] .field{background:linear-gradient(180deg,#1B2B36 0%,#22323B 62%,#24302A 100%)}
+@media (prefers-color-scheme:dark){:root[data-theme="auto"] .field{background:linear-gradient(180deg,#1B2B36 0%,#22323B 62%,#24302A 100%)}}
+.cloud{position:absolute;background:rgba(255,255,255,.75);border-radius:40px;filter:blur(.3px)}
+:root[data-theme="dark"] .cloud{background:rgba(255,255,255,.06)}
+.hud{position:absolute;inset-inline:8px;top:8px;display:flex;gap:6px;align-items:center;z-index:5;pointer-events:none}
+.hud .pill{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 10px;font-weight:700;font-size:15px;white-space:nowrap}
+.hud .grow{flex:1}.hud .x{pointer-events:auto;cursor:pointer;font:inherit;color:inherit}
+.mission{position:absolute;top:46px;inset-inline:0;margin:0 auto;width:max-content;max-width:92%;z-index:5;pointer-events:none;
+  background:var(--primary);color:var(--primary-ink);border-radius:14px;padding:6px 16px;font-weight:800;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.15);transition:transform .25s}
+.mission.pop{transform:scale(1.15)}
+.bird{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;cursor:pointer;will-change:transform}
+.bird svg{width:58px;height:44px;overflow:visible}
+.bird .wing{transform-origin:28px 22px;animation:flap .32s ease-in-out infinite alternate}
+@keyframes flap{from{transform:scaleY(1)}to{transform:scaleY(-.55)}}
+.bird.rev svg{transform:scaleX(-1)}
+.bird .tag{margin-top:-4px;background:#FFFDF8;color:#1F2733;border:2px solid var(--c);border-radius:12px;padding:0 9px 2px;font-family:var(--f-q);font-size:21px;line-height:1.6;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.bird.gone{transition:opacity .5s, transform .6s;opacity:0}
+.bow{position:absolute;left:50%;bottom:6px;width:96px;height:96px;margin-left:-48px;z-index:4;pointer-events:none;transform-origin:48px 62px}
+.aim{position:absolute;left:0;top:0;height:0;border-top:2.5px dashed rgba(47,93,80,.55);transform-origin:0 0;pointer-events:none;z-index:3}
+.arrow{position:absolute;left:0;top:0;width:44px;height:8px;margin:-4px 0 0 -40px;transform-origin:40px 4px;z-index:4;pointer-events:none}
+.fx{position:absolute;pointer-events:none;z-index:6}
+.feather{position:absolute;width:10px;height:5px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:fth .9s ease-out forwards}
+@keyframes fth{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.plus{position:absolute;font-weight:800;font-size:22px;color:var(--good);animation:up 1s ease-out forwards;white-space:nowrap}
+.won{position:absolute;background:var(--surface);border:2px solid var(--good);border-radius:12px;padding:2px 10px;animation:up 1.4s ease-out forwards;white-space:nowrap;text-align:center}
+.won small{display:block;font-family:var(--f-ui);font-size:12px;color:var(--good-ink);font-weight:700}
+@keyframes up{0%{transform:translate(-50%,0)}100%{transform:translate(-50%,-60px);opacity:0}}
+.plus,.won{transform:translate(-50%,0)}
+.why{position:absolute;inset-inline:8px;bottom:104px;z-index:6;background:var(--bad-soft);color:var(--bad-ink);border:1.5px solid var(--bad);border-radius:12px;padding:6px 10px;font-size:14px;line-height:1.7;transition:opacity .3s}
+.why .q{font-size:19px}
+.why[hidden]{display:block!important;opacity:0;pointer-events:none}
+.go{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:7;font-size:64px;font-weight:800;color:var(--primary);pointer-events:none}
+.hearts{letter-spacing:1px}
+.field.shake{animation:fs .35s}@keyframes fs{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+</style>
+<div class="wrap" id="app"></div>
+<script>
+(function(){
+  const AR = RZ.AR, $ = id => document.getElementById(id), app = $('app');
+  /* [rule, n|t|m, next letter, surah, ayah, [[text, highlighted]...]] taken word for word from the mushaf text of the app */
+  const W = [["idgham","n","ر","العلق",7,[["أَ",0],["ن",1],[" ",0],["رَّ",1],["ءَاهُ",0]]],["idgham","t","ل","الضحى",4,[["خَيۡ",0],["رࣱ",1],[" ",0],["لَّ",1],["كَ",0]]],["idgham","t","م","الإنفطار",8,[["صُورَ",0],["ةࣲ",1],[" ",0],["مَّ",1],["ا",0]]],["idgham","t","م","الكافرون",4,[["عَابِ",0],["دࣱ",1],[" ",0],["مَّ",1],["ا",0]]],["idgham","n","ي","النازعات",36,[["لِمَ",0],["ن",1],[" ",0],["يَ",1],["رَىٰ",0]]],["idgham","n","ي","الإنشقاق",14,[["لَّ",0],["ن",1],[" ",0],["يَ",1],["حُورَ",0]]],["idgham","n","ل","الإخلاص",4,[["يَكُ",0],["ن",1],[" ",0],["لَّ",1],["هُۥ",0]]],["idgham","n","ن","الأعلى",9,[["إِ",0],["ن",1],[" ",0],["نَّ",1],["فَعَتِ",0]]],["idgham","t","و","النبإ",24,[["بَرۡ",0],["دࣰا",1],[" ",0],["وَ",1],["لَا",0]]],["idgham","t","و","الطارق",10,[["قُوَّ",0],["ةࣲ",1],[" ",0],["وَ",1],["لَا",0]]],["idgham","t","ر","نوح",21,[["نُو",0],["حࣱ",1],[" ",0],["رَّ",1],["بِّ",0]]],["idgham","n","ن","المجادلة",7,[["مِ",0],["ن",1],[" ",0],["نَّ",1],["جۡوَىٰ",0]]],["ikhfa","n","ت","النبإ",40,[["كُ",0],["ن",1],["تُ",0]]],["ikhfa","n","ق","الشرح",3,[["أَ",0],["ن",1],["قَضَ",0]]],["ikhfa","n","ت","عبس",6,[["فَأَ",0],["ن",1],["تَ",0]]],["ikhfa","n","ذ","النازعات",45,[["مُ",0],["ن",1],["ذِرُ",0]]],["ikhfa","n","ظ","النبإ",40,[["يَ",0],["ن",1],["ظُرُ",0]]],["ikhfa","n","ف","النبإ",18,[["يُ",0],["ن",1],["فَخُ",0]]],["ikhfa","n","ص","الشرح",7,[["فَٱ",0],["ن",1],["صَبۡ",0]]],["ikhfa","n","ك","العلق",11,[["إِ",0],["ن",1],[" ",0],["كَ",1],["انَ",0]]],["ikhfa","n","ك","الطارق",4,[["إِ",0],["ن",1],[" ",0],["كُ",1],["لُّ",0]]],["ikhfa","n","ش","الفلق",2,[["مِ",0],["ن",1],[" ",0],["شَ",1],["رِّ",0]]],["ikhfa","n","ش","الإنشقاق",1,[["ٱ",0],["ن",1],["شَقَّتۡ",0]]],["ikhfa","n","ط","النازعات",37,[["مَ",0],["ن",1],[" ",0],["طَ",1],["غَىٰ",0]]],["ikhfa","t","ذ","البلد",14,[["يَوۡ",0],["مࣲ",1],[" ",0],["ذِ",1],["ي",0]]],["ikhfa","n","ف","الإنفطار",1,[["ٱ",0],["ن",1],["فَطَرَتۡ",0]]],["ikhfa","n","ظ","عبس",24,[["فَلۡيَ",0],["ن",1],["ظُرِ",0]]],["ikhfa","n","ق","الإنشقاق",9,[["وَيَ",0],["ن",1],["قَلِبُ",0]]],["ikhfa","n","ز","القدر",1,[["أَ",0],["ن",1],["زَلۡنَٰهُ",0]]],["ikhfa","n","ث","القارعة",6,[["مَ",0],["ن",1],[" ",0],["ثَ",1],["قُلَتۡ",0]]],["ikhfa","n","د","الشمس",10,[["مَ",0],["ن",1],[" ",0],["دَ",1],["سَّىٰهَا",0]]],["ikhfa","n","ز","الشمس",9,[["مَ",0],["ن",1],[" ",0],["زَ",1],["كَّىٰهَا",0]]],["ikhfa","n","د","التحريم",11,[["عِ",0],["ن",1],["دَكَ",0]]],["ikhfa","n","ص","الصف",14,[["أَ",0],["ن",1],["صَارَ",0]]],["ikhfa","n","ج","المعارج",14,[["يُ",0],["ن",1],["جِيهِ",0]]],["ikhfa","n","س","الجن",5,[["ٱلۡإِ",0],["ن",1],["سُ",0]]],["ikhfa","n","س","الجن",6,[["ٱلۡإِ",0],["ن",1],["سِ",0]]],["ikhfa","n","ط","المرسلات",35,[["يَ",0],["ن",1],["طِقُونَ",0]]],["ikhfa","n","ض","القلم",7,[["بِمَ",0],["ن",1],[" ",0],["ضَ",1],["لَّ",0]]],["ikhfa","n","ث","المزمل",20,[["مِ",0],["ن",1],[" ",0],["ثُ",1],["لُثَيِ",0]]],["izhar_s","m","د","النصر",3,[["بِحَ",0],["مۡ",1],["دِ",0]]],["izhar_s","m","ل","الإنفطار",19,[["تَ",0],["مۡ",1],["لِكُ",0]]],["izhar_s","m","ك","النازعات",28,[["سَ",0],["مۡ",1],["كَهَا",0]]],["izhar_s","m","ت","الفجر",24,[["قَدَّ",0],["مۡ",1],["تُ",0]]],["izhar_s","m","د","الشمس",14,[["فَدَ",0],["مۡ",1],["دَمَ",0]]],["izhar_s","m","ش","البينة",6,[["هُ",0],["مۡ",1],[" ",0],["شَ",1],["رُّ",0]]],["izhar_s","m","ف","النبإ",3,[["هُ",0],["مۡ",1],[" ",0],["فِ",1],["يهِ",0]]],["izhar_s","m","ي","البينة",1,[["لَ",0],["مۡ",1],[" ",0],["يَ",1],["كُنِ",0]]],["izhar_s","m","ي","الإخلاص",3,[["لَ",0],["مۡ",1],[" ",0],["يَ",1],["لِدۡ",0]]],["izhar_s","m","خ","البينة",7,[["هُ",0],["مۡ",1],[" ",0],["خَ",1],["يۡرُ",0]]],["izhar_s","m","س","الشمس",1,[["وَٱلشَّ",0],["مۡ",1],["سِ",0]]],["izhar_s","m","ر","الإنفطار",19,[["وَٱلۡأَ",0],["مۡ",1],["رُ",0]]],["izhar_s","m","ل","النبإ",37,[["يَ",0],["مۡ",1],["لِكُونَ",0]]],["izhar_s","m","ع","البروج",7,[["وَهُ",0],["مۡ",1],[" ",0],["عَ",1],["لَىٰ",0]]],["izhar_s","m","ن","الماعون",7,[["وَيَ",0],["مۡ",1],["نَعُونَ",0]]],["izhar_s","m","ن","البلد",8,[["أَلَ",0],["مۡ",1],[" ",0],["نَ",1],["جۡعَل",0]]],["izhar_s","m","أ","المطففين",3,[["كَالُوهُ",0],["مۡ",1],[" ",0],["أَ",1],["و",0]]],["izhar_s","m","ف","الفيل",2,[["كَيۡدَهُ",0],["مۡ",1],[" ",0],["فِ",1],["ي",0]]],["izhar_s","m","ر","الشمس",13,[["لَهُ",0],["مۡ",1],[" ",0],["رَ",1],["سُولُ",0]]],["izhar_s","m","أ","البلد",19,[["هُ",0],["مۡ",1],[" ",0],["أَ",1],["صۡحَٰبُ",0]]],["izhar_s","m","ع","البروج",6,[["هُ",0],["مۡ",1],[" ",0],["عَ",1],["لَيۡهَا",0]]],["izhar_s","m","و","الكافرون",6,[["دِينُكُ",0],["مۡ",1],[" ",0],["وَ",1],["لِيَ",0]]],["ikhfa_s","m","ب","النازعات",14,[["هُ",0],["م",1],[" ",0],["بِ",1],["ٱلسَّاهِرَةِ",0]]],["ikhfa_s","m","ب","الانسان",12,[["وَجَزَىٰهُ",0],["م",1],[" ",0],["بِ",1],["مَا",0]]],["ikhfa_s","m","ب","القلم",40,[["أَيُّهُ",0],["م",1],[" ",0],["بِ",1],["ذَٰلِكَ",0]]],["ikhfa_s","m","ب","المجادلة",7,[["يُنَبِّئُهُ",0],["م",1],[" ",0],["بِ",1],["مَا",0]]],["ikhfa_s","m","ب","الملك",12,[["رَبَّهُ",0],["م",1],[" ",0],["بِ",1],["ٱلۡغَيۡبِ",0]]],["ikhfa_s","m","ب","الجمعة",8,[["فَيُنَبِّئُكُ",0],["م",1],[" ",0],["بِ",1],["مَا",0]]],["ikhfa_s","m","ب","المجادلة",6,[["فَيُنَبِّئُهُ",0],["م",1],[" ",0],["بِ",1],["مَا",0]]],["ikhfa_s","m","ب","البقرة",231,[["يَعِظُكُ",0],["م",1],[" ",0],["بِ",1],["هِۦ",0]]],["ikhfa_s","m","ب","البقرة",235,[["عَرَّضۡتُ",0],["م",1],[" ",0],["بِ",1],["هِۦ",0]]],["ikhfa_s","m","ب","البقرة",167,[["هُ",0],["م",1],[" ",0],["بِ",1],["خَٰرِجِينَ",0]]],["ikhfa_s","m","ب","البقرة",8,[["هُ",0],["م",1],[" ",0],["بِ",1],["مُؤۡمِنِينَ",0]]],["ikhfa_s","m","ب","البقرة",284,[["يُحَاسِبۡكُ",0],["م",1],[" ",0],["بِ",1],["هِ",0]]],["izhar","n","ه","الضحى",10,[["تَ",0],["نۡ",1],["هَرۡ",0]]],["izhar","n","ه","العلق",9,[["يَ",0],["نۡ",1],["هَىٰ",0]]],["izhar","n","ح","الكوثر",2,[["وَٱ",0],["نۡ",1],["حَرۡ",0]]],["izhar","n","خ","النازعات",40,[["مَ",0],["نۡ",1],[" ",0],["خَ",1],["افَ",0]]],["izhar","n","أ","عبس",18,[["مِ",0],["نۡ",1],[" ",0],["أَ",1],["يِّ",0]]],["izhar","n","أ","النبإ",38,[["مَ",0],["نۡ",1],[" ",0],["أَ",1],["ذِنَ",0]]],["izhar","n","خ","القارعة",8,[["مَ",0],["نۡ",1],[" ",0],["خَ",1],["فَّتۡ",0]]],["izhar","t","غ","الإنشقاق",25,[["أَجۡ",0],["رٌ",1],[" ",0],["غَ",1],["يۡرُ",0]]],["izhar","t","إ","الفلق",5,[["حَاسِ",0],["دٍ",1],[" ",0],["إِ",1],["ذَا",0]]],["izhar","t","إ","العلق",10,[["عَبۡ",0],["دًا",1],[" ",0],["إِ",1],["ذَا",0]]],["izhar","t","ع","التكاثر",8,[["يَوۡمَئِ",0],["ذٍ",1],[" ",0],["عَ",1],["نِ",0]]],["izhar","t","ع","عبس",40,[["يَوۡمَئِ",0],["ذٍ",1],[" ",0],["عَ",1],["لَيۡهَا",0]]],["izhar","t","غ","المجادلة",14,[["قَوۡ",0],["مًا",1],[" ",0],["غَ",1],["ضِبَ",0]]],["izhar","t","ح","الممتحنة",4,[["أَبَ",0],["دًا",1],[" ",0],["حَ",1],["تَّىٰ",0]]],["izhar","n","ء","البقرة",62,[["مَ",0],["نۡ",1],[" ",0],["ءَ",1],["امَنَ",0]]],["izhar","t","ء","البقرة",285,[["كُ",0],["لٌّ",1],[" ",0],["ءَ",1],["امَنَ",0]]],["idgham_s","m","م","المطففين",14,[["قُلُوبِهِ",0],["م",1],[" ",0],["مَّ",1],["ا",0]]],["idgham_s","m","م","المجادلة",14,[["عَلَيۡهِ",0],["م",1],[" ",0],["مَّ",1],["ا",0]]],["idgham_s","m","م","الحشر",2,[["حُصُونُهُ",0],["م",1],[" ",0],["مِّ",1],["نَ",0]]],["idgham_s","m","م","الحشر",13,[["صُدُورِهِ",0],["م",1],[" ",0],["مِّ",1],["نَ",0]]],["idgham_s","m","م","المجادلة",17,[["أَوۡلَٰدُهُ",0],["م",1],[" ",0],["مِّ",1],["نَ",0]]],["idgham_s","m","م","الممتحنة",11,[["أَزۡوَٰجُهُ",0],["م",1],[" ",0],["مِّ",1],["ثۡلَ",0]]],["idgham_s","m","م","المعارج",27,[["رَبِّهِ",0],["م",1],[" ",0],["مُّ",1],["شۡفِقُونَ",0]]],["idgham_s","m","م","المنافقون",5,[["وَهُ",0],["م",1],[" ",0],["مُّ",1],["سۡتَكۡبِرُونَ",0]]],["idgham_s","m","م","البقرة",29,[["لَكُ",0],["م",1],[" ",0],["مَّ",1],["ا",0]]],["idgham_s","m","م","البقرة",267,[["لَكُ",0],["م",1],[" ",0],["مِّ",1],["نَ",0]]],["idgham_s","m","م","البقرة",134,[["وَلَكُ",0],["م",1],[" ",0],["مَّ",1],["ا",0]]],["idgham_s","m","م","البقرة",231,[["عَلَيۡكُ",0],["م",1],[" ",0],["مِّ",1],["نَ",0]]],["iqlab","n","ب","الشمس",12,[["ٱ",0],["نۢ",1],["بَعَثَ",0]]],["iqlab","n","ب","الليل",8,[["مَ",0],["نۢ",1],[" ",0],["بَ",1],["خِلَ",0]]],["iqlab","n","ب","عبس",27,[["فَأَ",0],["نۢ",1],["بَتۡنَا",0]]],["iqlab","n","ب","التحريم",3,[["أَ",0],["نۢ",1],["بَأَكَ",0]]],["iqlab","n","ب","الجن",27,[["مِ",0],["نۢ",1],[" ",0],["بَ",1],["يۡنِ",0]]],["iqlab","n","ب","التغابن",9,[["يُؤۡمِ",0],["نۢ",1],[" ",0],["بِ",1],["ٱللَّهِ",0]]],["iqlab","n","ب","الجن",13,[["يُؤۡمِ",0],["نۢ",1],[" ",0],["بِ",1],["رَبِّهِۦ",0]]],["iqlab","n","ب","البقرة",61,[["تُ",0],["نۢ",1],["بِتُ",0]]],["iqlab","n","ب","البقرة",261,[["أَ",0],["نۢ",1],["بَتَتۡ",0]]],["iqlab","n","ب","البقرة",230,[["مِ",0],["نۢ",1],[" ",0],["بَ",1],["عۡدُ",0]]],["iqlab","n","ب","البقرة",27,[["مِ",0],["نۢ",1],[" ",0],["بَ",1],["عۡدِ",0]]],["iqlab","n","ب","البقرة",133,[["مِ",0],["نۢ",1],[" ",0],["بَ",1],["عۡدِي",0]]],["iqlab","t","ب","الملك",13,[["عَلِي",0],["مُۢ",1],[" ",0],["بِ",1],["ذَاتِ",0]]],["iqlab","t","ب","البلد",2,[["حِ",0],["لُّۢ",1],[" ",0],["بِ",1],["هَٰذَا",0]]],["iqlab","t","ب","الحشر",18,[["خَبِي",0],["رُۢ",1],[" ",0],["بِ",1],["مَا",0]]],["iqlab","t","ب","العلق",15,[["لَنَسۡفَ",0],["عَۢا",1],[" ",0],["بِ",1],["ٱلنَّاصِيَةِ",0]]],["iqlab","t","ب","البقرة",207,[["رَءُو",0],["فُۢ",1],[" ",0],["بِ",1],["ٱلۡعِبَادِ",0]]],["iqlab","t","ب","المدثر",38,[["نَفۡ",0],["سِۭ",1],[" ",0],["بِ",1],["مَا",0]]]];
+  const RN = { izhar:'الإظهار الحلقي', idgham:'الإدغام', iqlab:'الإقلاب', ikhfa:'الإخفاء الحقيقي', izhar_s:'الإظهار الشفوي', idgham_s:'الإدغام الشفوي', ikhfa_s:'الإخفاء الشفوي' };
+  const STAGES = [
+    { k:'n', t:'النون الساكنة والتنوين', r:['izhar', 'idgham', 'iqlab', 'ikhfa'] },
+    { k:'m', t:'الميم الساكنة', r:['izhar_s', 'idgham_s', 'ikhfa_s'] },
+    { k:'x', t:'خلطة المستوى الأول', r:['izhar', 'idgham', 'iqlab', 'ikhfa', 'izhar_s', 'idgham_s', 'ikhfa_s'] }];
+  const COLORS = ['#2F5D50', '#C2410C', '#4E6E73', '#6B3439', '#8A9A78', '#B7791F', '#5B4B8A'];
+  const ROUND = 60000, MSTEP = 20000, BEST = 'rz-sayd-best';
+  let stg = RZ.ls.get('rz-sayd-stage', 'n'); if(!STAGES.some(s => s.k === stg)) stg = 'n';
+  const S = () => STAGES.find(s => s.k === stg);
+  /* a friend's challenge: ?ch=<stage>.<seed>.<score>&n=<name>, the seed gives the same birds in the same order */
+  let CH = null; (() => { const c = RZ.challengeIn(); if(!c) return; const [k, sd, p] = c.c.split('.');
+    if(STAGES.some(s => s.k === k) && +sd > 0 && +p >= 0){ CH = { k, sd:+sd, p:+p, n:c.n }; stg = k; } })();
+  function rng(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const esc = s => s.replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' })[c]);
+  const qhtml = w => w[5].map(([t, h]) => h ? '<span class="h">' + esc(t) + '</span>' : esc(t)).join('');
+  const plain = w => w[5].map(x => x[0]).join('');
+  function why(w){
+    const who = w[1] === 'm' ? 'الميم الساكنة' : w[1] === 't' ? 'التنوين' : 'النون الساكنة', l = w[2] === 'أ' || w[2] === 'إ' || w[2] === 'ؤ' || w[2] === 'ئ' ? 'ء' : w[2];
+    const tail = w[0] === 'idgham' ? ('ينمو'.includes(l) ? ' (بغنة)' : ' (بغير غنة)') : '';
+    return RN[w[0]] + tail + '، لأن ' + who + ' جاء بعدها حرف «' + l + '».';
+  }
+  const fmt = ms => AR(Math.max(0, Math.ceil(ms / 1000)));
+
+  function home(){
+    stop(); app.innerHTML = '';
+    const top = document.createElement('div'); top.className = 'rz-top'; top.style.margin = '0 -8px';
+    top.innerHTML = '<a class="rz-icon" href="../" aria-label="رجوع" data-icon="back"></a><h1 class="rz-title" style="font-size:20px;margin:0">🏹 صيد الأحكام</h1>';
+    app.append(top);
+    if(CH){ const cb = document.createElement('div'); cb.className = 'chb';
+      cb.innerHTML = '🏁 <b></b>: اجمع أكثر من ' + AR(CH.p) + ' نقطة في «' + STAGES.find(s => s.k === CH.k).t + '»، مع نفس العصافير.';
+      cb.querySelector('b').textContent = 'تحدٍّ من ' + CH.n; app.append(cb); }
+    const lv = document.createElement('div'); lv.className = 'lvls';
+    STAGES.forEach(s => { const b = document.createElement('button'); b.type = 'button'; b.className = 'rz-chip'; b.textContent = s.t; b.setAttribute('aria-pressed', String(s.k === stg));
+      b.onclick = () => { stg = s.k; RZ.ls.set('rz-sayd-stage', s.k); home(); }; lv.append(b); });
+    app.append(lv);
+    const best = RZ.ls.get(BEST, {})[stg];
+    const c = document.createElement('section'); c.className = 'rz-card how';
+    c.innerHTML = `<b style="font-size:17px">كيف تلعب؟</b>
+      <span>🎯 فوق الساحة مهمتك، مثل: <b>اصطد ${RN[S().r[0]]}!</b></span>
+      <span>🐦 العصافير تحمل كلمات من القرآن. اصطد فقط العصفور الذي في كلمته الحكم المطلوب.</span>
+      <span>🏹 اسحب إصبعك في الساحة لتصوّب القوس، ثم أفلته ليطير السهم. أو اضغط العصفور مباشرة.</span>
+      <span>✅ إصابة صحيحة = ${AR(10)} نقاط. ❌ عصفور خطأ = تخسر قلبًا من ثلاثة.</span>
+      <span>⏱ الجولة ${AR(60)} ثانية، وتتغيّر المهمة كل ${AR(20)} ثانية، والعصافير تسرع مع الوقت.</span>
+      ${best ? `<span class="rz-meta">أفضل نتيجة لك هنا: ${AR(best)} نقطة</span>` : ''}`;
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'rz-btn pri block'; go.textContent = 'ابدأ الصيد'; go.onclick = () => play(CH && CH.k === stg ? CH.sd : 0);
+    c.append(go); app.append(c);
+  }
+
+  let G = null, raf = 0;
+  function stop(){ cancelAnimationFrame(raf); raf = 0; if(G){ document.removeEventListener('visibilitychange', G.vis); } G = null; }
+  function play(seed){
+    stop(); seed = seed || (1 + Math.floor(Math.random() * 2e9));
+    const R = rng(seed), st = S();
+    /* the missions for the whole round, picked from the seed */
+    const order = st.r.slice().sort(() => R() - .5), missions = [0, 1, 2].map(i => order[i % order.length]);
+    const pool = {}; st.r.forEach(r => pool[r] = W.filter(w => w[0] === r).sort(() => R() - .5));
+    const ptr = {}; st.r.forEach(r => ptr[r] = 0);
+    app.innerHTML = '';
+    const f = document.createElement('div'); f.className = 'field';
+    f.innerHTML = '<div class="cloud" style="width:110px;height:34px;top:18%;left:8%"></div><div class="cloud" style="width:150px;height:42px;top:34%;right:6%"></div><div class="cloud" style="width:90px;height:28px;top:58%;left:30%"></div>'
+      + '<div class="hud"><span class="pill" id="tm">⏱ ٦٠</span><span class="pill" id="sc">⭐ ٠</span><span class="grow"></span><span class="pill hearts" id="hr">❤️❤️❤️</span><button type="button" class="pill x" id="qt" aria-label="إنهاء الجولة">✕</button></div>'
+      + '<div class="mission" id="ms"></div>'
+      + '<div class="aim" id="aim" hidden></div>'
+      + `<svg class="bow" id="bow" viewBox="0 0 96 96" aria-hidden="true"><path d="M14 58 Q48 6 82 58" fill="none" stroke="#7A4A1E" stroke-width="7" stroke-linecap="round"/><path d="M14 58 Q48 6 82 58" fill="none" stroke="#B9783A" stroke-width="3" stroke-linecap="round"/><path id="str" d="M14 58 L48 58 L82 58" fill="none" stroke="#3B3328" stroke-width="1.6"/><g id="nock"><line x1="48" y1="58" x2="48" y2="22" stroke="#5B4636" stroke-width="3"/><path d="M48 14 l-6 10 h12z" fill="#55606E"/></g></svg>`
+      + '<div class="why" id="why" hidden></div>';
+    app.append(f);
+    $('qt').addEventListener('pointerdown', e => e.stopPropagation()); $('qt').onclick = () => end(true);
+    G = { seed, R, st, missions, pool, ptr, f, birds:[], arrows:[], score:0, hearts:3, t:0, last:0, spawnAt:400, mi:-1, wrong:[], hits:0, aiming:null, over:false, paused:false, whyT:0 };
+    G.vis = () => { if(document.hidden && G && !G.over){ G.paused = true; } else if(G){ G.paused = false; G.last = 0; } };
+    document.addEventListener('visibilitychange', G.vis);
+    input(); scrollTo(0, 0);
+    const cd = document.createElement('div'); cd.className = 'go'; f.append(cd); let n = 3;
+    const tick = () => { if(!G || G.f !== f) return; if(n){ cd.textContent = AR(n--); setTimeout(tick, 650); } else { cd.remove(); raf = requestAnimationFrame(loop); } };
+    setMission(0); tick();
+  }
+  function setMission(i){
+    G.mi = i; const m = $('ms'); m.textContent = '🎯 اصطد ' + RN[G.missions[i]] + '!';
+    m.classList.add('pop'); setTimeout(() => m.classList.remove('pop'), 300);
+    if(i) RZ.buzz(40);
+  }
+  const target = () => G.missions[G.mi];
+  function nextWord(){
+    /* about 45% of the birds carry the wanted ruling */
+    const tg = target(), want = G.R() < .45, others = G.st.r.filter(r => r !== tg);
+    const r = want ? tg : others[Math.floor(G.R() * others.length)];
+    const p = G.pool[r]; const w = p[G.ptr[r] % p.length]; G.ptr[r]++; return w;
+  }
+  function spawn(){
+    const w = nextWord(), fw = G.f.clientWidth, fh = G.f.clientHeight, dir = G.R() < .5 ? 1 : -1, sp = 55 + 75 * Math.min(1, G.t / ROUND);
+    const el = document.createElement('div'); el.className = 'bird' + (dir < 0 ? ' rev' : '');
+    const col = COLORS[Math.floor(G.R() * COLORS.length)]; el.style.setProperty('--c', col);
+    el.innerHTML = `<svg viewBox="0 0 58 44" aria-hidden="true"><ellipse cx="26" cy="26" rx="16" ry="11" fill="${col}"/><circle cx="41" cy="19" r="8" fill="${col}"/><circle cx="43.5" cy="17.5" r="2.2" fill="#fff"/><circle cx="44.2" cy="17.5" r="1.1" fill="#1F2733"/><path d="M48 18.5 l8 2.5 -8 2.2z" fill="#E8A33D"/><path d="M11 24 L1 18 L4 28 Z" fill="${col}" opacity=".85"/><path class="wing" d="M20 22 Q26 0 38 20 Z" fill="#FFFDF8" stroke="${col}" stroke-width="1.5"/></svg><span class="tag"></span>`;
+    el.querySelector('.tag').innerHTML = qhtml(w);
+    G.f.append(el);
+    const bw = el.offsetWidth, bh = el.offsetHeight;
+    const y = 92 + G.R() * Math.max(10, fh * .62 - 92 - bh / 2);
+    const b = { el, w, dir, x: dir > 0 ? -bw : fw, y, vx: dir * sp * (0.85 + G.R() * .3), ph: G.R() * 6, bw, bh, dead:false };
+    el.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if(!G.over && !G.paused) shoot(null, b); });
+    G.birds.push(b); place(b);
+  }
+  function place(b){ b.el.style.transform = `translate(${b.x}px,${b.y + Math.sin(b.ph) * 8}px)`; }
+  const center = b => ({ x: b.x + b.bw / 2, y: b.y + Math.sin(b.ph) * 8 + b.bh / 2 });
+  function bowPos(){ return { x: G.f.clientWidth / 2, y: G.f.clientHeight - 40 }; }
+  function input(){
+    const f = G.f, aim = $('aim'), bow = $('bow');
+    const pt = e => { const r = f.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    const ang = p => { const o = bowPos(); let a = Math.atan2(p.y - o.y, p.x - o.x); if(a > -0.12) a = p.x < o.x ? -Math.PI + .12 : -.12; return a; };
+    const show = a => { const o = bowPos(); aim.hidden = false; aim.style.width = Math.hypot(f.clientWidth, f.clientHeight) + 'px'; aim.style.transform = `translate(${o.x}px,${o.y - 20}px) rotate(${a}rad)`;
+      bow.style.transform = `rotate(${a + Math.PI / 2}rad)`; $('str').setAttribute('d', 'M14 58 L48 72 L82 58'); $('nock').setAttribute('transform', 'translate(0 14)'); };
+    f.addEventListener('pointerdown', e => { if(G.over || G.paused || e.target.closest('.bird')) return; e.preventDefault(); try{ f.setPointerCapture(e.pointerId); }catch(x){} G.aiming = ang(pt(e)); show(G.aiming); });
+    f.addEventListener('pointermove', e => { if(G && G.aiming != null){ G.aiming = ang(pt(e)); show(G.aiming); } });
+    const rel = () => { if(!G || G.aiming == null) return; aim.hidden = true; $('str').setAttribute('d', 'M14 58 L48 58 L82 58'); $('nock').removeAttribute('transform'); shoot(G.aiming, null); G.aiming = null; };
+    f.addEventListener('pointerup', rel); f.addEventListener('pointercancel', () => { if(G){ G.aiming = null; aim.hidden = true; } });
+  }
+  function shoot(a, b){
+    const o = bowPos(); o.y -= 20;
+    if(b){ const c = center(b); a = Math.atan2(c.y - o.y, c.x - o.x); $('bow').style.transform = `rotate(${a + Math.PI / 2}rad)`; }
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); el.setAttribute('viewBox', '0 0 44 8'); el.classList.add('arrow');
+    el.innerHTML = '<line x1="2" y1="4" x2="34" y2="4" stroke="#5B4636" stroke-width="2.4"/><path d="M34 0 L44 4 L34 8z" fill="#55606E"/><path d="M0 1 L7 4 L0 7z" fill="#C2410C"/>';
+    G.f.append(el); G.arrows.push({ el, x:o.x, y:o.y, a, home:b, v:1100 });
+  }
+  function hit(b){
+    if(b.dead) return; b.dead = true; const c = center(b), ok = b.w[0] === target();
+    if(ok){
+      G.score += 10; G.hits++; $('sc').textContent = '⭐ ' + AR(G.score);
+      for(let i = 0; i < 10; i++){ const p = document.createElement('i'); p.className = 'feather'; const a = Math.random() * 6.28, d = 30 + Math.random() * 50;
+        p.style.cssText = `left:${c.x}px;top:${c.y}px;background:${i % 2 ? '#FFFDF8' : b.el.style.getPropertyValue('--c')};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d + 25}px;--r:${Math.random() * 360}deg`; G.f.append(p); setTimeout(() => p.remove(), 950); }
+      const wn = document.createElement('div'); wn.className = 'won q ok'; wn.style.left = Math.max(70, Math.min(G.f.clientWidth - 70, c.x)) + 'px'; wn.style.top = (c.y - 10) + 'px';
+      wn.innerHTML = qhtml(b.w) + '<small>+' + AR(10) + ' ' + RN[b.w[0]] + '</small>'; G.f.append(wn); setTimeout(() => wn.remove(), 1400);
+      b.el.remove(); RZ.buzz(25);
+    } else {
+      G.hearts--; $('hr').textContent = '❤️'.repeat(Math.max(0, G.hearts)) + '🤍'.repeat(3 - Math.max(0, G.hearts));
+      G.wrong.push(b.w); b.vx *= 3.2; b.flee = true; b.el.classList.add('gone');
+      const y = $('why'); y.innerHTML = '<span class="q">' + qhtml(b.w) + '</span>: ' + esc(why(b.w)); y.hidden = false; clearTimeout(G.whyT); G.whyT = setTimeout(() => { y.hidden = true; }, 3200);
+      G.f.classList.remove('shake'); void G.f.offsetWidth; G.f.classList.add('shake'); RZ.buzz(90);
+      if(G.hearts <= 0) setTimeout(() => end(false), 500);
+    }
+  }
+  function loop(ts){
+    if(!G || G.over) return; raf = requestAnimationFrame(loop);
+    if(G.paused){ G.last = 0; return; }
+    const dt = G.last ? Math.min(50, ts - G.last) : 16; G.last = ts; G.t += dt;
+    const left = ROUND - G.t; $('tm').textContent = '⏱ ' + fmt(left);
+    if(left <= 0) return end(false);
+    const mi = Math.min(2, Math.floor(G.t / MSTEP)); if(mi !== G.mi) setMission(mi);
+    G.spawnAt -= dt; if(G.spawnAt <= 0 && G.birds.length < 7){ spawn(); G.spawnAt = 1500 - 650 * Math.min(1, G.t / ROUND); }
+    const fw = G.f.clientWidth;
+    G.birds = G.birds.filter(b => { if(b.dead && !b.flee) return false;
+      b.x += b.vx * dt / 1000; b.ph += dt / 260; if(b.flee) b.y -= 160 * dt / 1000; place(b);
+      if(b.x > fw + 10 || b.x < -b.bw - 10 || b.y < -b.bh){ b.el.remove(); return false; } return true; });
+    G.arrows = G.arrows.filter(r => {
+      if(r.home && !r.home.dead){ const c = center(r.home); r.a = Math.atan2(c.y - r.y, c.x - r.x); }
+      r.x += Math.cos(r.a) * r.v * dt / 1000; r.y += Math.sin(r.a) * r.v * dt / 1000;
+      r.el.style.transform = `translate(${r.x}px,${r.y}px) rotate(${r.a}rad)`;
+      const tg = G.birds.find(b => !b.dead && r.x > b.x - 4 && r.x < b.x + b.bw + 4 && r.y > b.y + Math.sin(b.ph) * 8 - 4 && r.y < b.y + Math.sin(b.ph) * 8 + b.bh + 4);
+      if(tg){ hit(tg); r.el.remove(); return false; }
+      if(r.home && r.home.dead){ r.el.remove(); return false; }
+      if(r.y < -20 || r.x < -40 || r.x > fw + 40){ r.el.remove(); return false; } return true; });
+  }
+  function end(quit){
+    if(!G || G.over) return; G.over = true; cancelAnimationFrame(raf);
+    const g = G, all = RZ.ls.get(BEST, {}), prev = all[stg] || 0, rec = !quit && g.score > prev;
+    if(rec){ all[stg] = g.score; RZ.ls.set(BEST, all); }
+    try{ if(g.score) RZ.addXP(Math.min(15, Math.round(g.score / 20) + 2)); }catch(e){}
+    document.removeEventListener('visibilitychange', g.vis);
+    app.innerHTML = '';
+    const top = document.createElement('div'); top.className = 'rz-top'; top.style.margin = '0 -8px';
+    top.innerHTML = '<a class="rz-icon" href="../" aria-label="رجوع" data-icon="back"></a><h1 class="rz-title" style="font-size:20px;margin:0">🏹 صيد الأحكام</h1>'; app.append(top);
+    const c = document.createElement('section'); c.className = 'rz-card done';
+    c.innerHTML = `<div class="big">${g.hearts <= 0 ? '💔' : g.wrong.length ? '🏹' : '🏆'}</div><b>${g.hearts <= 0 ? 'انتهت القلوب!' : g.wrong.length ? 'انتهت الجولة!' : 'جولة بلا خطأ واحد!'}</b>
+      <span class="rz-meta">النقاط ${AR(g.score)}، الإصابات الصحيحة ${AR(g.hits)}${rec ? '، رقم قياسي جديد 🎉' : ''}</span>`;
+    const isCh = CH && CH.k === stg && CH.sd === g.seed;
+    if(isCh){ const r = document.createElement('div'); r.className = 'chr ' + (g.score >= CH.p ? 'win' : 'lose');
+      r.textContent = g.score > CH.p ? '🏆 فزت على ' + CH.n + '!' : g.score === CH.p ? '🤝 تعادل مع ' + CH.n + '!' : CH.n + ' فاز هذه المرة (' + AR(CH.p) + ' نقطة). جرّب مرة أخرى!'; c.append(r); }
+    if(g.wrong.length){ const rv = document.createElement('div'); rv.className = 'rev'; rv.innerHTML = '<b>راجع هذه الكلمات:</b>';
+      g.wrong.forEach(w => { const d = document.createElement('div'); d.innerHTML = '<span class="q">' + qhtml(w) + '</span> <span class="rz-meta">(' + esc(w[3]) + ' ' + AR(w[4]) + ')</span><br>' + esc(why(w)); rv.append(d); }); c.append(rv); }
+    const sh = document.createElement('button'); sh.type = 'button'; sh.className = 'rz-btn pri block'; sh.textContent = isCh ? '🏁 ردّ التحدّي' : '🏁 تحدَّ صديقك بنفس العصافير';
+    sh.onclick = () => RZ.shareChallenge('🏹 جمعتُ ' + AR(g.score) + ' نقطة في «صيد الأحكام» (' + g.st.t + '). هل تغلبني بنفس العصافير؟', RZ.challengeUrl(stg + '.' + g.seed + '.' + g.score));
+    const again = document.createElement('button'); again.type = 'button'; again.className = 'rz-btn block'; again.textContent = isCh && g.score < CH.p ? 'أعد نفس التحدّي' : 'العب مرة أخرى'; again.onclick = () => play(isCh && g.score < CH.p ? CH.sd : 0);
+    const hm = document.createElement('button'); hm.type = 'button'; hm.className = 'rz-btn block'; hm.textContent = 'غيّر المرحلة'; hm.onclick = () => { CH = isCh ? null : CH; home(); };
+    const nt = document.createElement('button'); nt.type = 'button'; nt.className = 'rz-link'; nt.textContent = '✎ ملاحظة على اللعبة'; nt.onclick = () => RZ.note('لعبة «صيد الأحكام»', null, 'اقتراح');
+    c.append(sh, again, hm, nt); app.append(c); scrollTo(0, 0);
+    try{ if(g.score && !g.wrong.length && !(isCh && g.score < CH.p)) RZ.confetti(g.score >= 100); }catch(e){}
+    G = null;
+  }
+  home();
+})();
+</script>
+</body></html>
