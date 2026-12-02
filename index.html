@@ -69,10 +69,16 @@
 .panel::before{content:"";position:absolute;top:-12px;width:20px;height:20px;transform:rotate(45deg);background:var(--bg);border-top:3px solid;border-left:3px solid;border-color:inherit}
 #pStudy::before{right:22%}
 #pChal::before{left:22%}
-#pStudy .rz-tile{--t:var(--primary)!important;--t-soft:var(--primary-soft)!important}
-#pChal .rz-tile{--t:var(--gold-mark)!important;--t-soft:var(--gold-a)!important}
-#pStudy .rz-tile [data-icon]{background:var(--primary)!important;color:var(--primary-ink)!important}
-#pChal .rz-tile [data-icon]{background:var(--gold-mark)!important;color:#fff!important}
+/* every tile has its own colour, the same family as the tajweed wheel */
+.panel .rz-tile{--t-soft:color-mix(in srgb,var(--t) 15%,var(--surface))}
+.panel .rz-tile [data-icon]{background:var(--t)!important;color:#fff!important}
+.panel .rz-tile b{color:color-mix(in srgb,var(--t) 55%,var(--ink))}
+.panel .k1{--t:#2F5D50}.panel .k2{--t:#8E3B4A}.panel .k3{--t:#2D5B73}.panel .k4{--t:#B4572E}
+.panel .k5{--t:#5F7F52}.panel .k6{--t:#7A4E8C}.panel .k7{--t:#B8862E}
+:root[data-theme=dark] .panel .rz-tile{--t-soft:color-mix(in srgb,var(--t) 28%,var(--surface))}
+@media (prefers-color-scheme:dark){:root[data-theme=auto] .panel .rz-tile{--t-soft:color-mix(in srgb,var(--t) 28%,var(--surface))}}
+:root[data-theme=dark] .panel .rz-tile b{color:var(--ink)}
+@media (prefers-color-scheme:dark){:root[data-theme=auto] .panel .rz-tile b{color:var(--ink)}}
 #pStudy .rz-h::before{background:var(--primary)}
 @media (prefers-reduced-motion:reduce){.blk .wh{animation:none}}
 .resume{border:2px solid var(--ocean)}
@@ -127,26 +133,26 @@
   <section class="panel" id="pStudy">
     <h2 class="rz-h">ادرس واختبر</h2>
     <nav class="rz-grid" aria-label="ادرس واختبر">
-      <a class="rz-tile c-wine" href="library/#/path"><span data-icon="path"></span><b>مسار الدروس</b><span class="rz-meta">درسًا بعد درس</span></a>
-      <a class="rz-tile c-green" href="library/"><span data-icon="book"></span><b>مكتبة الاختبارات</b><span class="rz-meta">اختبار لكل باب</span></a>
-      <a class="rz-tile c-ocean" href="makharij/"><img class="thumb" src="assets/makharij-thumb.webp" alt=""><b>كيف يخرج الحرف؟</b><span class="rz-meta">المخارج بالصوت والصورة</span></a>
-      <a class="rz-tile c-sand" href="library/#/exam"><span data-icon="timer"></span><b>اختبر استعدادك</b><span class="rz-meta">امتحان كامل من ١٠٠</span></a>
-      <a class="rz-tile c-sage" href="hifz/" id="hifzT"><span data-icon="hifz"></span><b>مساعد الحفظ</b><span class="rz-meta">المتشابهات والتسميع</span></a>
-      <a class="rz-tile c-wine" href="library/#/mistakes" id="mist"><span data-icon="mistake"></span><b>دفتر أخطائي</b><span class="rz-meta">راجع ما أخطأت فيه</span></a>
-      <a class="rz-tile c-green" href="library/#/share"><span data-icon="share"></span><b>للمعلّم</b><span class="rz-meta">صمّم اختبارًا وشاركه</span></a>
+      <a class="rz-tile k2" href="library/#/path"><span data-icon="path"></span><b>مسار الدروس</b><span class="rz-meta">درسًا بعد درس</span></a>
+      <a class="rz-tile k1" href="library/"><span data-icon="book"></span><b>مكتبة الاختبارات</b><span class="rz-meta">اختبار لكل باب</span></a>
+      <a class="rz-tile k3" href="makharij/"><img class="thumb" src="assets/makharij-thumb.webp" alt=""><b>كيف يخرج الحرف؟</b><span class="rz-meta">المخارج بالصوت والصورة</span></a>
+      <a class="rz-tile k4" href="library/#/exam"><span data-icon="timer"></span><b>اختبر استعدادك</b><span class="rz-meta">امتحان كامل من ١٠٠</span></a>
+      <a class="rz-tile k5" href="hifz/" id="hifzT"><span data-icon="hifz"></span><b>مساعد الحفظ</b><span class="rz-meta">المتشابهات والتسميع</span></a>
+      <a class="rz-tile k6" href="library/#/mistakes" id="mist"><span data-icon="mistake"></span><b>دفتر أخطائي</b><span class="rz-meta">راجع ما أخطأت فيه</span></a>
+      <a class="rz-tile k7" href="library/#/share"><span data-icon="share"></span><b>للمعلّم</b><span class="rz-meta">صمّم اختبارًا وشاركه</span></a>
     </nav>
   </section>
 
   <section class="panel" id="pChal" hidden>
     <h2 class="rz-h gold">ميدان التحدّي</h2>
     <nav class="rz-grid" aria-label="ميدان التحدّي">
-      <a class="rz-tile c-gold" href="library/#/riddle" id="riddle"><span data-icon="question"></span><b>حزيرة اليوم</b><span class="rz-meta">سؤال جديد كل يوم</span></a>
-      <a class="rz-tile c-green" href="library/#/wheel"><span data-icon="wheel"></span><b>دولاب التجويد</b><span class="rz-meta">أدِره واختبر نفسك</span></a>
-      <a class="rz-tile c-wine" href="library/#/duel"><span data-icon="duel"></span><b>تحدَّ صديقًا</b><span class="rz-meta">العب ثم أرسل له التحدّي</span></a>
-      <a class="rz-tile c-green" href="games/sayd.html" data-need="l1c2"><span data-icon="bow"></span><b>صيد الأحكام</b><span class="rz-meta">اصطد أحكام النون والميم</span></a>
-      <a class="rz-tile c-ocean" href="games/sukkan.html" data-need="l2c1"><span data-icon="tower"></span><b>أرجع السكان</b><span class="rz-meta">رتّب الحروف في طوابقها</span></a>
-      <a class="rz-tile c-sand" href="games/sifni.html" data-need="l2c2"><span data-icon="traits"></span><b>أوصفني</b><span class="rz-meta">صفات كل حرف</span></a>
-      <a class="rz-tile c-sage" href="library/#/who" data-need="l2c2"><span data-icon="who"></span><b>من أنا؟</b><span class="rz-meta">خمّن الحرف من صفاته</span></a>
+      <a class="rz-tile k7" href="library/#/riddle" id="riddle"><span data-icon="question"></span><b>حزيرة اليوم</b><span class="rz-meta">سؤال جديد كل يوم</span></a>
+      <a class="rz-tile k1" href="library/#/wheel"><span data-icon="wheel"></span><b>دولاب التجويد</b><span class="rz-meta">أدِره واختبر نفسك</span></a>
+      <a class="rz-tile k2" href="library/#/duel"><span data-icon="duel"></span><b>تحدَّ صديقًا</b><span class="rz-meta">العب ثم أرسل له التحدّي</span></a>
+      <a class="rz-tile k4" href="games/sayd.html" data-need="l1c2"><span data-icon="bow"></span><b>صيد الأحكام</b><span class="rz-meta">اصطد أحكام النون والميم</span></a>
+      <a class="rz-tile k3" href="games/sukkan.html" data-need="l2c1"><span data-icon="tower"></span><b>أرجع السكان</b><span class="rz-meta">رتّب الحروف في طوابقها</span></a>
+      <a class="rz-tile k6" href="games/sifni.html" data-need="l2c2"><span data-icon="traits"></span><b>أوصفني</b><span class="rz-meta">صفات كل حرف</span></a>
+      <a class="rz-tile k5" href="library/#/who" data-need="l2c2"><span data-icon="who"></span><b>من أنا؟</b><span class="rz-meta">خمّن الحرف من صفاته</span></a>
     </nav>
   </section>
 
