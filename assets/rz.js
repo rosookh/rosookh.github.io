@@ -457,9 +457,20 @@
     try{ if(navigator.share){ await navigator.share({ title:'رسوخ: تعلّم التجويد', text, url:APP_URL }); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
     try{ await navigator.clipboard.writeText(text + '\n' + APP_URL); toast('نُسخ رابط التطبيق، الصقه حيث تريد'); }catch(e){ toast(APP_URL, 5000); }
   }
+  /* challenge links for the games: the friend opens the same round and sees the score to beat (no server, all in the link) */
+  async function shareChallenge(text, url){
+    try{ if(navigator.share){ await navigator.share({ title:'تحدٍّ من رسوخ', text, url }); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
+    try{ await navigator.clipboard.writeText(text + '\n' + url); toast('نُسخ رابط التحدّي، أرسله لصديقك'); }catch(e){ toast(url, 6000); }
+  }
+  function challengeIn(){
+    try{ const q = new URLSearchParams(location.search); const c = q.get('ch'); if(!c) return null;
+      return { c, n: (q.get('n') || '').replace(/[<>&"]/g, '').trim().slice(0, 24) || 'صديقك' }; }catch(e){ return null; }
+  }
+  function challengeUrl(c){ const n = (st.name || '').trim().slice(0, 24);
+    return location.origin + location.pathname + '?ch=' + encodeURIComponent(c) + (n ? '&n=' + encodeURIComponent(n) : ''); }
   window.RZ = { ls, AR, count, Q_FORMS, DAY_FORMS, PT_FORMS, today, addDays, diffDays, dateAR, seeded, daySeed, base, icon, report, note, EMAIL,
     mistakes, mistakesDue, streak, markDailyDone, setVacation,
     game: G, gsave, addXP, hifzData, hifzToday, hifzDone, level, XP_AT, TIERS, goal, GOALS, dayLog, answer, quizDone, tasks, taskEvent, BADGES, TITLES, checkBadges, flag,
-    pattern, toast, sheet, reachedChapters, shareApp, APP_URL, confetti, buzz, enableNotif, notifStatus, disableNotif, DUA_OPEN, DUA_CLOSE, backupData, restoreData, syncState,
+    pattern, toast, sheet, reachedChapters, shareApp, shareChallenge, challengeIn, challengeUrl, APP_URL, confetti, buzz, enableNotif, notifStatus, disableNotif, DUA_OPEN, DUA_CLOSE, backupData, restoreData, syncState,
     settings: () => Object.assign({}, st), setSettings(p){ Object.assign(st, p); ls.set(ST_KEY, st); apply(); syncState(); } };
 })();

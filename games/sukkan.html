@@ -42,6 +42,9 @@
 .tiles .tile{min-width:40px;height:42px;font-size:22px;padding:0 6px}
 .msg{font-size:14px;min-height:20px;color:var(--muted)}
 .done{text-align:center;align-items:center}
+.chb{background:var(--primary-soft);border:1.5px solid var(--primary);border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.7}
+.chb b{color:var(--primary)}
+.chr{border-radius:12px;padding:10px 12px;font-weight:700;width:100%}.chr.win{background:var(--good-soft);color:var(--good-ink)}.chr.lose{background:var(--bad-soft);color:var(--bad-ink)}
 .done .big{font-size:46px}
 </style>
 <div class="wrap" id="app"></div>
@@ -66,6 +69,11 @@
   const ORD = { 1:'الأول', 2:'الثاني', 3:'الثالث', 4:'الرابع', 5:'الخامس' };
   const app = $('app'); const BEST = 'rz-sukkan-best';
   let lvl = RZ.ls.get('rz-sukkan-lvl', 'all'), st = null, timer = null;
+  /* a friend's challenge: ?ch=<level>.<ms>.<errors>&n=<name>; every mistake counts as 10 seconds */
+  const LVN = k => k === 'all' ? 'العمارة كاملة' : 'طابق ' + ((F.find(f => String(f.n) === k) || {}).t || '');
+  const PEN = 10000, score = (t, e) => t + e * PEN;
+  let CH = null; (() => { const c = RZ.challengeIn(); if(!c) return; const [k, t, e] = c.c.split('.');
+    if((k === 'all' || F.some(f => String(f.n) === k)) && +t > 0 && +e >= 0) { CH = { k, t:+t, e:+e, n:c.n }; lvl = k; } })();
   function start(){
     const floors = lvl === 'all' ? F : F.filter(f => String(f.n) === lvl);
     const res = []; floors.forEach(f => f.h.forEach(h => h.r.forEach(r => res.push({ r, h:h.id, f:f.t }))));
@@ -81,6 +89,9 @@
     app.append(top);
     const p = document.createElement('p'); p.className = 'rz-meta'; p.style.margin = '0';
     p.textContent = 'العمارة فارغة! اضغط حرفًا من الأسفل، ثم اضغط بيته (مخرجه) في العمارة.'; app.append(p);
+    if(CH && CH.k === lvl){ const cb = document.createElement('div'); cb.className = 'chb';
+      cb.innerHTML = '🏁 <b>تحدٍّ من ' + CH.n + '</b>: أرجع سكان ' + LVN(CH.k) + ' أسرع من ' + fmt(CH.t) + (CH.e === 1 ? ' مع خطأ واحد' : CH.e === 2 ? ' مع خطأين' : CH.e ? ' مع ' + AR(CH.e) + ' أخطاء' : ' بلا أخطاء') + '. كل خطأ يُحسب ١٠ ثوانٍ.';
+      cb.querySelector('b').textContent = 'تحدٍّ من ' + CH.n; app.append(cb); }
     const lv = document.createElement('div'); lv.className = 'lvls';
     [['all', 'العمارة كاملة'], ...F.slice().reverse().map(f => [String(f.n), 'طابق ' + f.t])].forEach(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'rz-chip'; b.textContent = t; b.setAttribute('aria-pressed', String(k === lvl)); b.onclick = () => { lvl = k; RZ.ls.set('rz-sukkan-lvl', k); start(); }; lv.append(b); });
     app.append(lv);
@@ -129,10 +140,18 @@
     const c = document.createElement('section'); c.className = 'rz-card done';
     c.innerHTML = `<div class="big">${perfect ? '🏅' : '🏠'}</div><b>${perfect ? 'وسام العمارة الكاملة بلا أخطاء!' : 'رجع كل السكان إلى بيوتهم!'}</b>
       <span class="rz-meta">الوقت ${fmt(t)}، الأخطاء ${AR(st.errs)}${rec ? '، رقم قياسي جديد 🎉' : ''}</span>`;
-    const again = document.createElement('button'); again.type = 'button'; again.className = 'rz-btn pri block'; again.textContent = 'العب مرة أخرى'; again.onclick = start;
+    if(CH && CH.k === lvl){ const me = score(t, st.errs), him = score(CH.t, CH.e); const r = document.createElement('div');
+      r.className = 'chr ' + (me <= him ? 'win' : 'lose');
+      r.textContent = me < him ? '🏆 فزت على ' + CH.n + '!' : me === him ? '🤝 تعادل مع ' + CH.n + '!' : CH.n + ' فاز هذه المرة (' + fmt(CH.t) + '). جرّب مرة أخرى!';
+      c.append(r); }
+    const sh = document.createElement('button'); sh.type = 'button'; sh.className = 'rz-btn pri block';
+    sh.textContent = CH && CH.k === lvl ? '🏁 ردّ التحدّي' : '🏁 تحدَّ صديقك';
+    sh.onclick = () => RZ.shareChallenge('🏠 أرجعتُ سكان ' + LVN(lvl) + ' إلى بيوتهم (مخارج الحروف) في ' + fmt(t) + (st.errs === 1 ? ' مع خطأ واحد' : st.errs === 2 ? ' مع خطأين' : st.errs ? ' مع ' + AR(st.errs) + ' أخطاء' : ' بلا أخطاء') + '. هل تغلبني؟',
+      RZ.challengeUrl(lvl + '.' + t + '.' + st.errs));
+    const again = document.createElement('button'); again.type = 'button'; again.className = 'rz-btn block'; again.textContent = 'العب مرة أخرى'; again.onclick = start;
     const back = document.createElement('a'); back.className = 'rz-btn block'; back.href = '../imara/'; back.textContent = 'إلى عمارة الحروف';
     const nt = document.createElement('button'); nt.type = 'button'; nt.className = 'rz-link'; nt.textContent = '✎ ملاحظة على اللعبة'; nt.onclick = () => RZ.note('لعبة «أرجع السكان»', null, 'اقتراح');
-    c.append(again, back, nt); app.insertBefore(c, app.children[2]); scrollTo(0, 0);
+    c.append(sh, again, back, nt); app.insertBefore(c, app.children[2]); scrollTo(0, 0);
     try{ RZ.confetti(perfect || st.errs === 0); }catch(e){}
   }
   start();
