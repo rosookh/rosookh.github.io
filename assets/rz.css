@@ -207,3 +207,19 @@ body.rz-quiz .rz-toast{bottom:calc(var(--act-h,120px) + 16px)}
 .rz-upd span{flex:1}
 .rz-upd button{border:none;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;background:var(--surface,#fff);color:var(--primary,#2F5D50)}
 .rz-upd button.x{background:none;color:inherit;padding:4px 8px;font-size:20px}
+/* colour: the same family as the tajweed wheel, spread across the app */
+:root{--k1:#2F5D50;--k2:#8E3B4A;--k3:#2D5B73;--k4:#B4572E;--k5:#5F7F52;--k6:#7A4E8C;--k7:#B8862E}
+.rz-nav a:nth-child(1){--nc:var(--k1)}.rz-nav a:nth-child(2){--nc:var(--k4)}.rz-nav a:nth-child(3){--nc:var(--k3)}.rz-nav a:nth-child(4){--nc:var(--k6)}.rz-nav a:nth-child(5){--nc:var(--k7)}
+.rz-nav a span{color:color-mix(in srgb,var(--nc) 75%,var(--muted))}
+.rz-nav a[aria-current="page"]{color:var(--nc)}
+.rz-nav a[aria-current="page"] span{background:color-mix(in srgb,var(--nc) 16%,var(--surface));color:var(--nc)}
+body:not(.rz-quiz) .rz-main>.rz-card,body:not(.rz-quiz) .rz-main>section>.rz-card,body:not(.rz-quiz) #app>.rz-card{border-top:4px solid var(--kc)}
+.rz-card{--kc:var(--k1)}
+body:not(.rz-quiz) .rz-card:nth-of-type(7n+2){--kc:var(--k4)}body:not(.rz-quiz) .rz-card:nth-of-type(7n+3){--kc:var(--k3)}body:not(.rz-quiz) .rz-card:nth-of-type(7n+4){--kc:var(--k6)}
+body:not(.rz-quiz) .rz-card:nth-of-type(7n+5){--kc:var(--k7)}body:not(.rz-quiz) .rz-card:nth-of-type(7n+6){--kc:var(--k2)}body:not(.rz-quiz) .rz-card:nth-of-type(7n){--kc:var(--k5)}
+body:not(.rz-quiz) .rz-card>b:first-child,body:not(.rz-quiz) .rz-card>h2:first-child,body:not(.rz-quiz) .rz-card>.rz-between:first-child>b{color:color-mix(in srgb,var(--kc,var(--ink)) 60%,var(--ink))}
+.pathsec{--kc:var(--k1);border-top:4px solid var(--kc)!important}
+.pathsec:nth-of-type(7n+2){--kc:var(--k4)}.pathsec:nth-of-type(7n+3){--kc:var(--k3)}.pathsec:nth-of-type(7n+4){--kc:var(--k6)}.pathsec:nth-of-type(7n+5){--kc:var(--k7)}.pathsec:nth-of-type(7n+6){--kc:var(--k2)}.pathsec:nth-of-type(7n){--kc:var(--k5)}
+.pathsec>b:first-child,.pathsec .ptitle{color:color-mix(in srgb,var(--kc) 60%,var(--ink))}
+.pathsec .pnode:not(.locked) .disc{background:var(--kc)!important;color:#fff!important;box-shadow:0 4px 0 color-mix(in srgb,var(--kc) 70%,#000)!important}
+.pathsec .pnode.locked .disc{background:color-mix(in srgb,var(--kc) 14%,var(--surface))!important;color:color-mix(in srgb,var(--kc) 70%,var(--muted))!important;box-shadow:0 4px 0 color-mix(in srgb,var(--kc) 30%,var(--surface))!important}
