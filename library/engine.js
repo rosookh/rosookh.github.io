@@ -798,10 +798,11 @@ function countSeg(cur, onPick, list = [10, 20, 30]){
   list.forEach(n => row.append(el('button', { type:'button', class:'rz-chip', 'aria-pressed':String(cur === n), on:{ click:e => { onPick(n); row.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); } } }, AR(n))));
   return row;
 }
-function lessonPicker(sel, onChange){
+function lessonPicker(sel, onChange, teacher){
+  const Q = teacher ? 'وصلت مع طلابي إلى' : 'وصلت مع أستاذي إلى';
   // "reached up to" shortcut + full tree
   const wrap = el('div', { style:'display:flex;flex-direction:column;gap:12px' });
-  const upto = el('select', { class:'rz-select', 'aria-label':'وصلت مع أستاذي إلى' }, el('option', { value:'' }, 'اختر آخر درس أخذته…'));
+  const upto = el('select', { class:'rz-select', 'aria-label':Q }, el('option', { value:'' }, teacher ? 'اختر آخر درس أخذه طلابك…' : 'اختر آخر درس أخذته…'));
   LEVELS.forEach(L => L.ids.forEach(id => { const g = el('optgroup', { label:`${L.name} · ${short(BANK[id].title)}` }); LESSONS[id].ls.forEach((n, li) => g.append(el('option', { value:id + ':' + li }, n))); upto.append(g); }));
   const last = ORDER.filter(o => sel.has(o.key)).pop(); if(last) upto.value = last.key;
   upto.addEventListener('change', () => { if(!upto.value) return; sel.clear(); for(const o of ORDER){ sel.add(o.key); if(o.key === upto.value) break; } refresh(); onChange(); });
@@ -828,7 +829,7 @@ function lessonPicker(sel, onChange){
   toggle.addEventListener('click', () => { tree.hidden = !tree.hidden; toggle.textContent = tree.hidden ? 'أو اختر الدروس بنفسك' : 'إخفاء قائمة الدروس'; });
   const clear = el('button', { type:'button', class:'rz-link', style:'color:var(--muted)' }, 'إلغاء الكل');
   clear.addEventListener('click', () => { sel.clear(); upto.value = ''; refresh(); onChange(); });
-  wrap.append(el('b', {}, 'وصلت مع أستاذي إلى:'), upto, el('div', { class:'rz-between' }, toggle, clear), tree);
+  wrap.append(el('b', {}, Q + ':'), upto, el('div', { class:'rz-between' }, toggle, clear), tree);
   refresh();
   return wrap;
 }
@@ -1032,7 +1033,7 @@ function share(){
   app.append(topBar('شارك اختبارًا'),
     el('p', { class:'rz-meta', style:'margin:0' }, 'للمعلمين والمجموعات: اختر الدروس والمستوى وعدد الأسئلة، فيتكوّن رابط واحد. كل من يفتحه يحلّ الأسئلة نفسها بالترتيب نفسه، ويعمل بلا تسجيل.'),
     el('section', { class:'rz-card' }, el('span', { class:'rz-meta' }, 'اسم الاختبار (اختياري)'), name),
-    el('section', { class:'rz-card' }, el('span', { class:'rz-meta' }, 'الدروس'), lessonPicker(sel, refresh)),
+    el('section', { class:'rz-card' }, el('span', { class:'rz-meta' }, 'الدروس'), lessonPicker(sel, refresh, true)),
     el('section', { class:'rz-card' }, el('span', { class:'rz-meta' }, 'مستوى الصعوبة'), ...lvChips(SH.lvl, k => { SH.lvl = k; keep(); out.hidden = true; })),
     el('section', { class:'rz-card' }, el('span', { class:'rz-meta' }, 'عدد الأسئلة'), countSeg(SH.n, n => { SH.n = n; keep(); out.hidden = true; }, [10, 20, 30])),
     el('section', { class:'rz-card' }, el('b', {}, 'أسئلتك الخاصة (اختياري)'), el('span', { class:'rz-meta' }, 'تظهر في أول الاختبار، قبل أسئلة البنك. حتى ١٠ أسئلة.'), ownBox),
