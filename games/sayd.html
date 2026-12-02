@@ -26,7 +26,7 @@
   background:linear-gradient(180deg,#CFE6F2 0%,#EAF4F8 62%,#E5EEDC 100%);touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid var(--line)}
 :root[data-theme="dark"] .field{background:linear-gradient(180deg,#1B2B36 0%,#22323B 62%,#24302A 100%)}
 @media (prefers-color-scheme:dark){:root[data-theme="auto"] .field{background:linear-gradient(180deg,#1B2B36 0%,#22323B 62%,#24302A 100%)}}
-.cloud{position:absolute;background:rgba(255,255,255,.75);border-radius:40px;filter:blur(.3px)}
+.cloud{position:absolute;background:rgba(255,255,255,.75);border-radius:40px}
 :root[data-theme="dark"] .cloud{background:rgba(255,255,255,.06)}
 .hud{position:absolute;inset-inline:8px;top:8px;display:flex;gap:6px;align-items:center;z-index:5;pointer-events:none}
 .hud .pill{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 10px;font-weight:700;font-size:15px;white-space:nowrap}
@@ -40,13 +40,14 @@
 .newm span{font-size:15px;opacity:.9}.newm b{font-size:24px}
 @keyframes nm{0%{transform:scale(.6);opacity:0}12%{transform:scale(1.05);opacity:1}20%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 .bird{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;cursor:pointer;will-change:transform}
-.bird svg{width:58px;height:44px;overflow:visible}
-.bird .wing{transform-origin:28px 22px;animation:flap .32s ease-in-out infinite alternate}
+.bird .bd{position:relative;width:58px;height:44px}.bird .bd svg{position:absolute;left:0;top:0;width:58px;height:44px;overflow:visible}
+.bird .bd .wing{transform-origin:50% 50%;animation:flap .32s ease-in-out infinite alternate;will-change:transform}
+.field .bird{contain:layout style}
 @keyframes flap{from{transform:scaleY(1)}to{transform:scaleY(-.55)}}
-.bird.rev svg{transform:scaleX(-1)}
-.bird .tag{margin-top:-4px;background:#FFFDF8;color:#1F2733;border:2px solid var(--c);border-radius:12px;padding:0 9px 2px;font-family:var(--f-q);font-size:21px;line-height:1.6;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.bird.rev .bd{transform:scaleX(-1)}
+.bird .tag{margin-top:-4px;background:#FFFDF8;color:#1F2733;border:2px solid var(--c);border-radius:12px;padding:0 9px 2px;font-family:var(--f-q);font-size:21px;line-height:1.6;white-space:nowrap}
 .bird.gone{transition:opacity .5s, transform .6s;opacity:0}
-.bow{position:absolute;left:50%;bottom:6px;width:96px;height:96px;margin-left:-48px;z-index:4;pointer-events:none;transform-origin:48px 62px}
+.bow{position:absolute;left:50%;bottom:4px;width:136px;height:136px;margin-left:-68px;z-index:4;pointer-events:none;transform-origin:68px 88px}
 .aim{position:absolute;left:0;top:0;height:0;border-top:2.5px dashed rgba(47,93,80,.55);transform-origin:0 0;pointer-events:none;z-index:3}
 .arrow{position:absolute;left:0;top:0;width:44px;height:8px;margin:-4px 0 0 -40px;transform-origin:40px 4px;z-index:4;pointer-events:none}
 .fx{position:absolute;pointer-events:none;z-index:6}
@@ -57,7 +58,7 @@
 .won small{display:block;font-family:var(--f-ui);font-size:12px;color:var(--good-ink);font-weight:700}
 @keyframes up{0%{transform:translate(-50%,0)}100%{transform:translate(-50%,-60px);opacity:0}}
 .plus,.won{transform:translate(-50%,0)}
-.why{position:absolute;inset-inline:8px;bottom:104px;z-index:6;background:var(--bad-soft);color:var(--bad-ink);border:1.5px solid var(--bad);border-radius:12px;padding:6px 10px;font-size:14px;line-height:1.7;transition:opacity .3s}
+.why{position:absolute;inset-inline:8px;bottom:146px;z-index:6;background:var(--bad-soft);color:var(--bad-ink);border:1.5px solid var(--bad);border-radius:12px;padding:6px 10px;font-size:14px;line-height:1.7;transition:opacity .3s}
 .why .q{font-size:19px}
 .why[hidden]{display:block!important;opacity:0;pointer-events:none}
 .go{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:7;font-size:64px;font-weight:800;color:var(--primary);pointer-events:none}
@@ -77,7 +78,7 @@
     { k:'m', t:'الميم الساكنة', r:['izhar_s', 'idgham_s', 'ikhfa_s'] },
     { k:'x', t:'خلطة المستوى الأول', r:['izhar', 'idgham', 'iqlab', 'ikhfa', 'izhar_s', 'idgham_s', 'ikhfa_s'] }];
   const COLORS = ['#2F5D50', '#C2410C', '#4E6E73', '#6B3439', '#8A9A78', '#B7791F', '#5B4B8A'];
-  const ROUND = 75000, NEED = 3, BEST = 'rz-sayd-best';
+  const RAMP = 120000, NEED = 3, BEST = 'rz-sayd-best';
   let stg = RZ.ls.get('rz-sayd-stage', 'n'); if(!STAGES.some(s => s.k === stg)) stg = 'n';
   const S = () => STAGES.find(s => s.k === stg);
   /* a friend's challenge: ?ch=<stage>.<seed>.<score>&n=<name>, the seed gives the same birds in the same order */
@@ -114,7 +115,7 @@
       <span>🏹 للرمي: اضغط على العصفور. أو اسحب إصبعك لتوجّه القوس، ثم ارفعه ليطير السهم.</span>
       <span>✅ إذا اصطدت ${AR(3)} أمثلة صحيحة، ينتقل إلى حكم جديد.</span>
       <span>⭐ كل إصابة صحيحة ${AR(10)} نقاط. ❤️ العصفور الخطأ يُفقدك قلبًا من ثلاثة.</span>
-      <span>⏱ الجولة ${AR(75)} ثانية. تبدأ العصافير بطيئة، ثم تسرع شيئًا فشيئًا.</span>
+      <span>⏱ لا يوجد وقت محدد: تلعب حتى تنتهي قلوبك الثلاثة. تبدأ العصافير بطيئة، ثم تسرع شيئًا فشيئًا.</span>
       ${best ? `<span class="rz-meta">أفضل نتيجة لك هنا: ${AR(best)} نقطة</span>` : ''}`;
     const go = document.createElement('button'); go.type = 'button'; go.className = 'rz-btn pri block'; go.textContent = 'ابدأ الصيد'; go.onclick = () => play(CH && CH.k === stg ? CH.sd : 0);
     c.append(go); app.append(c);
@@ -132,7 +133,7 @@
     app.innerHTML = '';
     const f = document.createElement('div'); f.className = 'field';
     f.innerHTML = '<div class="cloud" style="width:110px;height:34px;top:18%;left:8%"></div><div class="cloud" style="width:150px;height:42px;top:34%;right:6%"></div><div class="cloud" style="width:90px;height:28px;top:58%;left:30%"></div>'
-      + '<div class="hud"><span class="pill" id="tm">⏱ ٧٥</span><span class="pill" id="sc">⭐ ٠</span><span class="grow"></span><span class="pill hearts" id="hr">❤️❤️❤️</span><button type="button" class="pill x" id="qt" aria-label="إنهاء الجولة">✕</button></div>'
+      + '<div class="hud"><span class="pill" id="sc">⭐ ٠</span><span class="grow"></span><span class="pill hearts" id="hr">❤️❤️❤️</span><button type="button" class="pill x" id="qt" aria-label="إنهاء الجولة">✕</button></div>'
       + '<div class="mission" id="ms"></div>'
       + '<div class="aim" id="aim" hidden></div>'
       + `<svg class="bow" id="bow" viewBox="0 0 96 96" aria-hidden="true"><path d="M14 58 Q48 6 82 58" fill="none" stroke="#7A4A1E" stroke-width="7" stroke-linecap="round"/><path d="M14 58 Q48 6 82 58" fill="none" stroke="#B9783A" stroke-width="3" stroke-linecap="round"/><path id="str" d="M14 58 L48 58 L82 58" fill="none" stroke="#3B3328" stroke-width="1.6"/><g id="nock"><line x1="48" y1="58" x2="48" y2="22" stroke="#5B4636" stroke-width="3"/><path d="M48 14 l-6 10 h12z" fill="#55606E"/></g></svg>`
@@ -165,15 +166,15 @@
     const p = G.pool[r]; const w = p[G.ptr[r] % p.length]; G.ptr[r]++; return w;
   }
   function spawn(){
-    const fw = G.f.clientWidth, fh = G.f.clientHeight, sp = 30 + 70 * Math.min(1, G.t / ROUND);
+    const fw = G.f.clientWidth, fh = G.f.clientHeight, sp = Math.min(150, 30 + 70 * Math.min(1, G.t / RAMP) + 50 * Math.max(0, G.t - RAMP) / 180000);
     /* birds fly in lanes, one direction per lane, so they never cross or cover each other */
-    if(!G.lanes){ const n = Math.max(3, Math.min(6, Math.floor((fh - 190) / 96))); G.lanes = Array.from({ length:n }, (_, i) => ({ i, y: 96 + i * 96, dir: i % 2 ? -1 : 1 })); }
+    if(!G.lanes){ const n = Math.max(3, Math.min(6, Math.floor((fh - 230) / 96))); G.lanes = Array.from({ length:n }, (_, i) => ({ i, y: 96 + i * 96, dir: i % 2 ? -1 : 1 })); }
     const free = G.lanes.filter(L => G.birds.every(b => b.lane !== L || b.dead || (L.dir > 0 ? b.x > 60 : b.x + b.bw < fw - 60)));
     if(!free.length) return false;
     const L = free[Math.floor(G.R() * free.length)], dir = L.dir, w = nextWord();
     const el = document.createElement('div'); el.className = 'bird' + (dir < 0 ? ' rev' : '');
     const col = COLORS[Math.floor(G.R() * COLORS.length)]; el.style.setProperty('--c', col);
-    el.innerHTML = `<svg viewBox="0 0 58 44" aria-hidden="true"><ellipse cx="26" cy="26" rx="16" ry="11" fill="${col}"/><circle cx="41" cy="19" r="8" fill="${col}"/><circle cx="43.5" cy="17.5" r="2.2" fill="#fff"/><circle cx="44.2" cy="17.5" r="1.1" fill="#1F2733"/><path d="M48 18.5 l8 2.5 -8 2.2z" fill="#E8A33D"/><path d="M11 24 L1 18 L4 28 Z" fill="${col}" opacity=".85"/><path class="wing" d="M20 22 Q26 0 38 20 Z" fill="#FFFDF8" stroke="${col}" stroke-width="1.5"/></svg><span class="tag"></span>`;
+    el.innerHTML = `<div class="bd" aria-hidden="true"><svg viewBox="0 0 58 44"><ellipse cx="26" cy="26" rx="16" ry="11" fill="${col}"/><circle cx="41" cy="19" r="8" fill="${col}"/><circle cx="43.5" cy="17.5" r="2.2" fill="#fff"/><circle cx="44.2" cy="17.5" r="1.1" fill="#1F2733"/><path d="M48 18.5 l8 2.5 -8 2.2z" fill="#E8A33D"/><path d="M11 24 L1 18 L4 28 Z" fill="${col}" opacity=".85"/></svg><svg class="wing" viewBox="0 0 58 44"><path d="M20 22 Q26 0 38 20 Z" fill="#FFFDF8" stroke="${col}" stroke-width="1.5"/></svg></div><span class="tag"></span>`;
     el.querySelector('.tag').innerHTML = qhtml(w);
     G.f.append(el);
     const bw = el.offsetWidth, bh = el.offsetHeight;
@@ -181,14 +182,14 @@
     el.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if(!G.over && !G.paused) shoot(null, b); });
     G.birds.push(b); place(b); return true;
   }
-  function place(b){ b.el.style.transform = `translate(${b.x}px,${b.y + Math.sin(b.ph) * 5}px)`; }
+  function place(b){ b.el.style.transform = `translate3d(${b.x}px,${b.y + Math.sin(b.ph) * 5}px,0)`; }
   const center = b => ({ x: b.x + b.bw / 2, y: b.y + Math.sin(b.ph) * 5 + b.bh / 2 });
-  function bowPos(){ return { x: G.f.clientWidth / 2, y: G.f.clientHeight - 40 }; }
+  function bowPos(){ return { x: G.f.clientWidth / 2, y: G.f.clientHeight - 54 }; }
   function input(){
     const f = G.f, aim = $('aim'), bow = $('bow');
     const pt = e => { const r = f.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     const ang = p => { const o = bowPos(); let a = Math.atan2(p.y - o.y, p.x - o.x); if(a > -0.12) a = p.x < o.x ? -Math.PI + .12 : -.12; return a; };
-    const show = a => { const o = bowPos(); aim.hidden = false; aim.style.width = Math.hypot(f.clientWidth, f.clientHeight) + 'px'; aim.style.transform = `translate(${o.x}px,${o.y - 20}px) rotate(${a}rad)`;
+    const show = a => { const o = bowPos(); aim.hidden = false; aim.style.width = Math.hypot(f.clientWidth, f.clientHeight) + 'px'; aim.style.transform = `translate(${o.x}px,${o.y - 28}px) rotate(${a}rad)`;
       bow.style.transform = `rotate(${a + Math.PI / 2}rad)`; $('str').setAttribute('d', 'M14 58 L48 72 L82 58'); $('nock').setAttribute('transform', 'translate(0 14)'); };
     f.addEventListener('pointerdown', e => { if(G.over || G.paused || e.target.closest('.bird')) return; e.preventDefault(); try{ f.setPointerCapture(e.pointerId); }catch(x){} G.aiming = ang(pt(e)); show(G.aiming); });
     f.addEventListener('pointermove', e => { if(G && G.aiming != null){ G.aiming = ang(pt(e)); show(G.aiming); } });
@@ -196,7 +197,7 @@
     f.addEventListener('pointerup', rel); f.addEventListener('pointercancel', () => { if(G){ G.aiming = null; aim.hidden = true; } });
   }
   function shoot(a, b){
-    const o = bowPos(); o.y -= 20;
+    const o = bowPos(); o.y -= 28;
     if(b){ const c = center(b); a = Math.atan2(c.y - o.y, c.x - o.x); $('bow').style.transform = `rotate(${a + Math.PI / 2}rad)`; }
     const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); el.setAttribute('viewBox', '0 0 44 8'); el.classList.add('arrow');
     el.innerHTML = '<line x1="2" y1="4" x2="34" y2="4" stroke="#5B4636" stroke-width="2.4"/><path d="M34 0 L44 4 L34 8z" fill="#55606E"/><path d="M0 1 L7 4 L0 7z" fill="#C2410C"/>';
@@ -223,10 +224,8 @@
     if(!G || G.over) return; raf = requestAnimationFrame(loop);
     if(G.paused){ G.last = 0; return; }
     const dt = G.last ? Math.min(50, ts - G.last) : 16; G.last = ts; G.t += dt;
-    const left = ROUND - G.t; $('tm').textContent = '⏱ ' + fmt(left);
-    if(left <= 0) return end(false);
     if(G.hold > 0) G.hold -= dt;
-    else { G.spawnAt -= dt; if(G.spawnAt <= 0 && G.birds.length < 6){ G.spawnAt = spawn() ? 2300 - 1100 * Math.min(1, G.t / ROUND) : 250; } }
+    else { G.spawnAt -= dt; if(G.spawnAt <= 0 && G.birds.length < 6){ G.spawnAt = spawn() ? Math.max(850, 2300 - 1100 * Math.min(1, G.t / RAMP) - 400 * Math.max(0, G.t - RAMP) / 180000) : 250; } }
     const fw = G.f.clientWidth;
     G.birds = G.birds.filter(b => { if(b.dead && !b.flee) return false;
       b.x += b.vx * dt / 1000; b.ph += dt / 260; if(b.flee) b.y -= 160 * dt / 1000; place(b);
@@ -236,9 +235,11 @@
       if(b.dir < 0 && a.x < b.x && b.x < a.x + a.bw + 24){ b.x = a.x + a.bw + 24; b.vx = Math.max(b.vx, a.vx); } }); });
     G.arrows = G.arrows.filter(r => {
       if(r.home && !r.home.dead){ const c = center(r.home); r.a = Math.atan2(c.y - r.y, c.x - r.x); }
-      r.x += Math.cos(r.a) * r.v * dt / 1000; r.y += Math.sin(r.a) * r.v * dt / 1000;
-      r.el.style.transform = `translate(${r.x}px,${r.y}px) rotate(${r.a}rad)`;
-      const tg = G.birds.find(b => !b.dead && (!r.home || b === r.home) && r.x > b.x - 4 && r.x < b.x + b.bw + 4 && r.y > b.y + Math.sin(b.ph) * 5 - 4 && r.y < b.y + Math.sin(b.ph) * 5 + b.bh + 4);
+      /* move in small steps so a slow frame cannot make the arrow jump over a bird */
+      const dist = r.v * dt / 1000, n = Math.max(1, Math.ceil(dist / 12)); let tg = null;
+      for(let k = 0; k < n && !tg; k++){ r.x += Math.cos(r.a) * dist / n; r.y += Math.sin(r.a) * dist / n;
+        tg = G.birds.find(b => !b.dead && (!r.home || b === r.home) && r.x > b.x - 4 && r.x < b.x + b.bw + 4 && r.y > b.y + Math.sin(b.ph) * 5 - 4 && r.y < b.y + Math.sin(b.ph) * 5 + b.bh + 4); }
+      r.el.style.transform = `translate3d(${r.x}px,${r.y}px,0) rotate(${r.a}rad)`;
       if(tg){ hit(tg); r.el.remove(); return false; }
       if(r.home && r.home.dead){ r.el.remove(); return false; }
       if(r.y < -20 || r.x < -40 || r.x > fw + 40){ r.el.remove(); return false; } return true; });
