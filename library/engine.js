@@ -20,6 +20,8 @@ const el = (t, a = {}, ...kids) => { const n = document.createElement(t);
     else if(v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
   }
   kids.flat().forEach(k => n.append(k && k.nodeType ? k : document.createTextNode(k ?? ''))); return n; };
+/* «ليس» and its sisters underlined in multiple-choice stems, so a negated question is not read as a plain one (feedback 1/12) */
+const negMark = s => String(s ?? '').split(/(^|[\s«(])(ليس|ليست|ما عدا|سوى|إلّا|إلا)(?=[\s،؟»)]|$)/).map((p, i) => i % 3 === 2 ? el('u', { class:'neg' }, p) : p);
 const ic = (k, cls) => el('span', { class: 'ic ' + (cls || ''), html: icon(k), 'aria-hidden': 'true' });
 
 /* ---------- bank ---------- */
@@ -249,7 +251,10 @@ function nbDue(){ const now = Date.now(); return Object.entries(nbAll()).filter(
     if(/^m:/.test(src) || (/^s:/.test(src) && (!SPEC_BY_ID[src] || isHidden(SPEC_BY_ID[src], SPEC_BY_ID[src]._ch))) || /تحفة الأطفال/.test(JSON.stringify(m[k].q))){ delete m[k]; ch = true; } });
   if(ch) nbSave(m);
   try{ const r = localStorage.getItem('rz-resume'); if(r && (/تحفة الأطفال/.test(r) || /"src":"m:/.test(r))) localStorage.removeItem('rz-resume'); }catch(e){} })();
-function revive(k, e){ const fresh = /^s:/.test(e.q.src || '') && SPEC_BY_ID[e.q.src] ? toSpecial(SPEC_BY_ID[e.q.src]) : null;
+/* a bank question saved in the notebook as «صح أم خطأ» by an older version comes back as multiple choice when it no longer fits true/false (negated or «which of these»), and plain multiple choice is refreshed from today's text (feedback 1/12, b:l1c1:44) */
+function bankOf(src){ const m = /^b:([^:]+):(\d+)$/.exec(src || ''); const c = m && DATA.find(b => b.id === m[1]); return c ? c.questions[+m[2]] : null; }
+function revive(k, e){ const src = e.q.src || ''; let fresh = /^s:/.test(src) && SPEC_BY_ID[src] ? toSpecial(SPEC_BY_ID[src]) : null;
+  const bq = bankOf(src); if(bq && bq.a === e.q.ans && (e.q.type === 'mcq' || (e.q.type === 'tf' && !tfOK(bq)))){ fresh = toQ(bq); e.q.type = fresh.type; }
   const q = fresh && fresh.type === e.q.type ? fresh : JSON.parse(JSON.stringify(e.q)); q.nb = k; if(q.opts && q.type !== 'tf') q.opts = shuffle(q.opts); if(q.type === 'match') q.pairs = shuffle(q.pairs); if(q.type === 'sort') q.it = shuffle(q.it); return q; }
 
 /* «اختبر استعدادك للامتحان»: a full level exam out of 100, built like the real level exams.
@@ -1484,8 +1489,8 @@ function choiceList(opts, cls){ // single choice, selected until checked
   return { box, get: () => cur, mark(ans){ bs.forEach((b, k) => { b.disabled = true; const o = opts[k]; if(o === ans){ b.classList.add('right'); b.querySelector('.om').innerHTML = icon('check'); } else if(o === cur){ b.classList.add('wrong'); b.querySelector('.om').innerHTML = icon('x'); } }); } };
 }
 const R = {
-  mcq(q, card){ card.append(el('div', { class:'q' }, q.q)); bigBox(q, card); return single(q, card); },
-  vmcq(q, card){ card.append(el('div', { class:'q' }, q.q), verseBox(q)); return single(q, card); },
+  mcq(q, card){ card.append(el('div', { class:'q' }, negMark(q.q))); bigBox(q, card); return single(q, card); },
+  vmcq(q, card){ card.append(el('div', { class:'q' }, negMark(q.q)), verseBox(q)); return single(q, card); },
   fill(q, card){ card.append(el('div', { class:'q fillq' }, ...q.q.split('____').flatMap((t, i, a) => i < a.length - 1 ? [t, el('span', { class:'blank' }, '      ')] : [t]))); return single(q, card); },
   img(q, card){
     card.append(el('div', { class:'q' }, q.q), el('figure', { class:'bookimg' }, el('img', { src:'img/' + q.f, alt:'رسم لمقطع الفم والحلق يبيّن موضع خروج حرف', loading:'lazy' })));
