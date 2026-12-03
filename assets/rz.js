@@ -312,6 +312,7 @@
     wheel:`<svg viewBox="0 0 24 24" ${P}><circle cx="12" cy="13" r="8"/><path d="M12 5v16M4 13h16M6.4 7.4l11.2 11.2M17.6 7.4 6.4 18.6"/><circle cx="12" cy="13" r="1.8" fill="currentColor"/><path d="M10 2.5h4L12 5z" fill="currentColor"/></svg>`,
     duel:`<svg viewBox="0 0 24 24" ${P}><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 20c.8-3.2 3-5 5.5-5s4.2 1.3 5 3.2M11 18.2c.8-1.9 2.5-3.2 5-3.2 2.5 0 4.7 1.8 5.5 5"/></svg>`,
     tower:`<svg viewBox="0 0 24 24" ${P}><rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M11 21v-3h2v3"/></svg>`,
+    worm:`<svg viewBox="0 0 24 24" ${P}><path d="M4 16c0-2.2 1.8-4 4-4s4 1.8 4 4 1.8 4 4 4 4-1.8 4-4v-3"/><circle cx="20" cy="9.5" r="2.5"/><path d="M19.3 9.3h.01M20.8 9.3h.01"/></svg>`,
     bow:`<svg viewBox="0 0 24 24" ${P}><path d="M5 3c8 2 14 8 16 16"/><path d="M5 3 21 19" stroke-width="1.2"/><path d="M4 20 16 8M16 8h-4M16 8v4"/><path d="M4 20l2.5-.5M4 20l.5-2.5"/></svg>`,
     traits:`<svg viewBox="0 0 24 24" ${P}><path d="M4 7h10M4 12h16M4 17h7"/><circle cx="18" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>`,
     who:`<svg viewBox="0 0 24 24" ${P}><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M17.5 3.5a2 2 0 1 1 2.4 2c-.4.1-.6.4-.6.8"/></svg>`,

@@ -529,6 +529,7 @@ function wheel(){
   const curL = LEVELS.find(x => x.ids.includes(R0[R0.length - 1])) || LEVELS[0];
   const extra = [];
   if(R0.includes('l1c2')) extra.push({ id:'g-sayd', t:'لعبة: صيد الأحكام', go:'../games/sayd.html?w=1' });
+  if(R0.includes('l2c3')) extra.push({ id:'g-dooda', t:'لعبة: دودة التفخيم', go:'../games/dooda.html?w=1' });
   if(R0.includes('l2c1')) extra.push({ id:'g-imara', t:'لعبة: أرجع السكان', go:'../games/sukkan.html' });
   if(R0.includes('l2c2')) extra.push({ id:'who', t:'من أنا؟' }, { id:'g-sifat', t:'لعبة: أوصفني', go:'../games/sifni.html' });
   const past = R0.filter(id => !curL.ids.includes(id));
