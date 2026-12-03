@@ -90,7 +90,7 @@
     c.innerHTML = `<b style="font-size:17px">كيف تلعب؟</b>
       <span>🎯 في الأعلى يظهر المطلوب: <b>كُل المفخَّم!</b> أو <b>كُل المرقَّق!</b></span>
       <span>📝 في كل كلمة حرف ملوّن بالأحمر وتحته خط. انظر: هل يُنطق مفخّمًا أم مرقّقًا؟</span>
-      <span>🐛 حرّك إصبعك في الساحة، فتتبعه الدودة. وجّهها إلى الكلمة التي حرفها الملوّن هو المطلوب.</span>
+      <span>🐛 اسحب إصبعك في الاتجاه الذي تريده (يمين، يسار، فوق، تحت) فتلتفّ الدودة معه، أو اضغط على مكان فتذهب إليه. وجّهها إلى الكلمة التي حرفها الملوّن هو المطلوب.</span>
       <span>✅ كل كلمة صحيحة ${AR(10)} نقاط، وتطول الدودة. وبعد ${AR(3)} كلمات صحيحة يتغيّر المطلوب.</span>
       <span>❤️ الكلمة الخطأ تُفقدك قلبًا من ثلاثة. لا يوجد وقت محدد، والدودة تسرع كلما طالت.</span>
       ${best ? `<span class="rz-meta">أفضل نتيجة لك هنا: ${AR(best)} نقطة</span>` : ''}`;
@@ -108,22 +108,26 @@
     app.innerHTML = '';
     const f = document.createElement('div'); f.className = 'field';
     f.innerHTML = '<canvas id="cv"></canvas><div class="hud"><span class="pill" id="sc">⭐ ٠</span><span class="pill" id="ln">🐛 ٠</span><span class="grow"></span><span class="pill" id="hr">❤️❤️❤️</span><button type="button" class="pill x" id="qt" aria-label="إنهاء الجولة">✕</button></div>'
-      + '<div class="mission" id="ms"></div><div class="hint" id="hint">حرّك إصبعك في الساحة لتوجّه الدودة</div><div class="why" id="why" hidden></div>';
+      + '<div class="mission" id="ms"></div><div class="hint" id="hint">اسحب إصبعك في أي اتجاه لتوجّه الدودة</div><div class="why" id="why" hidden></div>';
     app.append(f);
     $('qt').addEventListener('pointerdown', e => e.stopPropagation()); $('qt').onclick = () => end(true);
     const cv = $('cv'), ctx = cv.getContext('2d');
     G = { seed, R, st, pool, ptr:{ f:0, r:0 }, f, cv, ctx, foods:[], score:0, hearts:3, hits:0, wrong:[], over:false, paused:false, last:0, t:0,
-      tgt:R() < .5 ? 'f' : 'r', got:0, hold:0, x:0, y:0, a:-Math.PI / 2, v:62, len:10, trail:[], aim:null, whyT:0, eaten:0 };
+      tgt:R() < .5 ? 'f' : 'r', got:0, hold:0, x:0, y:0, a:-Math.PI / 2, v:80, dir:null, drag:null, len:10, trail:[], aim:null, whyT:0, eaten:0 };
     const size = () => { const r = f.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); G.w = r.width; G.h = r.height; };
     size(); G.rs = size; addEventListener('resize', size);
     G.x = G.w / 2; G.y = G.h * .7; for(let i = 0; i < 400; i++) G.trail.push([G.x, G.y + i * .5]);
     G.vis = () => { if(document.hidden && G && !G.over){ G.paused = true; } else if(G){ G.paused = false; G.last = 0; } };
     document.addEventListener('visibilitychange', G.vis);
-    G.key = e => { if(!G || G.over) return; const k = e.key; const m = { ArrowUp:[0, -1], ArrowDown:[0, 1], ArrowLeft:[-1, 0], ArrowRight:[1, 0] }[k]; if(m){ e.preventDefault(); G.aim = { x:G.x + m[0] * 400, y:G.y + m[1] * 400, k:1 }; } };
+    G.key = e => { if(!G || G.over) return; const k = e.key; const m = { ArrowUp:[0, -1], ArrowDown:[0, 1], ArrowLeft:[-1, 0], ArrowRight:[1, 0] }[k]; if(m){ e.preventDefault(); G.dir = Math.atan2(m[1], m[0]); G.aim = null; } };
     addEventListener('keydown', G.key);
     const pt = e => { const r = f.getBoundingClientRect(); return { x:e.clientX - r.left, y:e.clientY - r.top }; };
-    f.addEventListener('pointerdown', e => { if(!G || G.over) return; e.preventDefault(); try{ f.setPointerCapture(e.pointerId); }catch(x){} G.aim = pt(e); hideHint(); });
-    f.addEventListener('pointermove', e => { if(G && (e.buttons || e.pointerType === 'mouse')) { G.aim = pt(e); if(e.buttons) hideHint(); } });
+    /* steering: a tap points the head at that spot; a drag steers by the direction the finger moves (like a joystick), so the finger never hides the worm */
+    f.addEventListener('pointerdown', e => { if(!G || G.over) return; e.preventDefault(); try{ f.setPointerCapture(e.pointerId); }catch(x){} const p = pt(e); G.drag = { x:p.x, y:p.y, moved:false }; G.aim = p; G.dir = null; hideHint(); });
+    f.addEventListener('pointermove', e => { if(!G || !G.drag) { if(G && e.pointerType === 'mouse') { G.aim = pt(e); G.dir = null; } return; }
+      const p = pt(e), dx = p.x - G.drag.x, dy = p.y - G.drag.y;
+      if(Math.hypot(dx, dy) > 10){ G.drag.moved = true; G.dir = Math.atan2(dy, dx); G.aim = null; G.drag.x = p.x; G.drag.y = p.y; } });
+    const up = () => { if(G) G.drag = null; }; f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up);
     pill(); scrollTo(0, 0);
     for(let i = 0; i < 4; i++) addFood(i < 2);
     const cd = document.createElement('div'); cd.className = 'go'; f.append(cd); let n = 3;
@@ -150,7 +154,7 @@
     G.foods.splice(G.foods.indexOf(o), 1); o.el.remove();
     const cx = o.x + o.bw / 2, cy = o.y + o.bh / 2, ok = o.w[0] === G.tgt;
     if(ok){
-      G.score += 10; G.hits++; G.len += 4; G.v = Math.min(150, G.v + 3); G.got++;
+      G.score += 10; G.hits++; G.len += 4; G.v = Math.min(165, G.v + 3); G.got++;
       $('sc').textContent = '⭐ ' + AR(G.score); $('ln').textContent = '🐛 ' + AR(G.hits);
       const wn = document.createElement('div'); wn.className = 'won q'; wn.style.left = Math.max(70, Math.min(G.w - 70, cx)) + 'px'; wn.style.top = (cy - 10) + 'px';
       wn.innerHTML = qhtml(o.w) + '<small>+' + AR(10) + ' ' + CL[o.w[0]] + ' ✓</small>'; G.f.append(wn); setTimeout(() => wn.remove(), 1400);
@@ -174,12 +178,14 @@
     if(G.paused){ G.last = 0; return; }
     const dt = G.last ? Math.min(50, ts - G.last) : 16; G.last = ts; G.t += dt; if(G.hold > 0) G.hold -= dt;
     /* steer toward the finger, a limited turn per frame so the worm curves */
-    if(G.aim){ const want = Math.atan2(G.aim.y - G.y, G.aim.x - G.x); let d = want - G.a; d = Math.atan2(Math.sin(d), Math.cos(d));
-      const mx = 4.2 * dt / 1000; G.a += Math.max(-mx, Math.min(mx, d)); if(G.aim.k && Math.abs(d) < .02) G.aim = null; }
+    const want = G.dir != null ? G.dir : G.aim ? Math.atan2(G.aim.y - G.y, G.aim.x - G.x) : null;
+    if(want != null){ let d = want - G.a; d = Math.atan2(Math.sin(d), Math.cos(d));
+      const mx = 11 * dt / 1000; G.a += Math.max(-mx, Math.min(mx, d));
+      if(G.aim && Math.hypot(G.aim.x - G.x, G.aim.y - G.y) < 14) G.aim = null; }
     const sp = G.v * dt / 1000; G.x += Math.cos(G.a) * sp; G.y += Math.sin(G.a) * sp;
     /* bounce off the walls */
-    if(G.x < 12){ G.x = 12; G.a = Math.PI - G.a; G.aim = null; } if(G.x > G.w - 12){ G.x = G.w - 12; G.a = Math.PI - G.a; G.aim = null; }
-    if(G.y < 12){ G.y = 12; G.a = -G.a; G.aim = null; } if(G.y > G.h - 12){ G.y = G.h - 12; G.a = -G.a; G.aim = null; }
+    if(G.x < 12){ G.x = 12; G.a = Math.PI - G.a; G.aim = null; G.dir = null; } if(G.x > G.w - 12){ G.x = G.w - 12; G.a = Math.PI - G.a; G.aim = null; G.dir = null; }
+    if(G.y < 12){ G.y = 12; G.a = -G.a; G.aim = null; G.dir = null; } if(G.y > G.h - 12){ G.y = G.h - 12; G.a = -G.a; G.aim = null; G.dir = null; }
     G.trail.unshift([G.x, G.y]); if(G.trail.length > 1600) G.trail.length = 1600;
     /* a word not eaten for a while fades and is replaced */
     G.foods.slice().forEach(o => { const age = G.t - o.born; if(age > 14000){ o.el.classList.add('old'); }
