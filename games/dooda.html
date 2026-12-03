@@ -123,11 +123,12 @@
     addEventListener('keydown', G.key);
     const pt = e => { const r = f.getBoundingClientRect(); return { x:e.clientX - r.left, y:e.clientY - r.top }; };
     /* steering: a tap points the head at that spot; a drag steers by the direction the finger moves (like a joystick), so the finger never hides the worm */
-    f.addEventListener('pointerdown', e => { if(!G || G.over) return; e.preventDefault(); try{ f.setPointerCapture(e.pointerId); }catch(x){} const p = pt(e); G.drag = { x:p.x, y:p.y, moved:false }; G.aim = p; G.dir = null; hideHint(); });
-    f.addEventListener('pointermove', e => { if(!G || !G.drag) { if(G && e.pointerType === 'mouse') { G.aim = pt(e); G.dir = null; } return; }
+    f.addEventListener('pointerdown', e => { if(!G || G.over) return; e.preventDefault(); try{ f.setPointerCapture(e.pointerId); }catch(x){} const p = pt(e); G.drag = { x:p.x, y:p.y, x0:p.x, y0:p.y, moved:false }; hideHint(); });
+    f.addEventListener('pointermove', e => { if(!G || !G.drag) return;
       const p = pt(e), dx = p.x - G.drag.x, dy = p.y - G.drag.y;
       if(Math.hypot(dx, dy) > 10){ G.drag.moved = true; G.dir = Math.atan2(dy, dx); G.aim = null; G.drag.x = p.x; G.drag.y = p.y; } });
-    const up = () => { if(G) G.drag = null; }; f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up);
+    /* a tap (no swipe) sends the worm straight to that spot, once */
+    const up = () => { if(!G || !G.drag) return; if(!G.drag.moved){ G.aim = { x:G.drag.x0, y:G.drag.y0 }; G.dir = null; } G.drag = null; }; f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up);
     pill(); scrollTo(0, 0);
     for(let i = 0; i < 4; i++) addFood(i < 2);
     const cd = document.createElement('div'); cd.className = 'go'; f.append(cd); let n = 3;
@@ -181,7 +182,8 @@
     const want = G.dir != null ? G.dir : G.aim ? Math.atan2(G.aim.y - G.y, G.aim.x - G.x) : null;
     if(want != null){ let d = want - G.a; d = Math.atan2(Math.sin(d), Math.cos(d));
       const mx = 11 * dt / 1000; G.a += Math.max(-mx, Math.min(mx, d));
-      if(G.aim && Math.hypot(G.aim.x - G.x, G.aim.y - G.y) < 14) G.aim = null; }
+      /* reached, or passed it: drop the spot so the worm goes straight on instead of circling it */
+      if(G.aim){ const dist = Math.hypot(G.aim.x - G.x, G.aim.y - G.y); if(dist < 30 || (dist < 90 && Math.abs(d) > 1.6)){ G.dir = G.a; G.aim = null; } } }
     const sp = G.v * dt / 1000; G.x += Math.cos(G.a) * sp; G.y += Math.sin(G.a) * sp;
     /* bounce off the walls */
     if(G.x < 12){ G.x = 12; G.a = Math.PI - G.a; G.aim = null; G.dir = null; } if(G.x > G.w - 12){ G.x = G.w - 12; G.a = Math.PI - G.a; G.aim = null; G.dir = null; }
