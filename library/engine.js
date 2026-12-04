@@ -1115,6 +1115,7 @@ function mastery(){
 }
 function lessonQuiz(key, push){
   if(!LES_NAME[key]) return home();
+  markLast(key);
   const lvl = PREF.lvl;
   start({ id:'les:' + key, key, keys:[key], kind:'lesson', title:LES_NAME[key], lvl, hearts:PREF.hearts, seed:1 + Math.floor(Math.random() * 1e9), back:'#/path', replace:!push, make:() => { const { pool, spec } = poolFor([key]); return buildN(pool, spec, 10, lvl); } });
 }
@@ -1290,8 +1291,11 @@ function pageCards(key, room){
 }
 const LZ = () => { const r = app.getBoundingClientRect().width, o = app.offsetWidth; return r && o ? r / o : 1; };
 let LTURN = 0; // time of the last page turn: taps and swipes during a turn are ignored
+/* the lesson studied last in this visit: back on the path, the view goes to it and the one after it */
+const markLast = key => { try{ sessionStorage.setItem('rz-path-last', key); }catch(e){} };
 function learn(key, k = 0, dir = 0){
   if(!LES_NAME[key]) return home();
+  markLast(key);
   if(!hasCards(key)) return lessonQuiz(key);
   if(dir && Date.now() - LTURN < 700) return;
   const id = key.split(':')[0], li = +key.split(':')[1], n = LESSONS[id].ls.length;
@@ -1839,7 +1843,7 @@ function path(){
       const wrap = el('div', { class:'path' });
       LESSONS[id].ls.forEach((n, li) => {
         const key = id + ':' + li, i = idx++, open = i <= U, st = save.les[key] || 0;
-        const node = el('button', { type:'button', class:'pnode' + (open ? '' : ' locked') + (st === 3 ? ' crown' : '') + (i === U ? ' cur' : ''), style:`--x:${[0, 1, 2, 1][i % 4]}`,
+        const node = el('button', { type:'button', 'data-key':key, class:'pnode' + (open ? '' : ' locked') + (st === 3 ? ' crown' : '') + (i === U ? ' cur' : ''), style:`--x:${[0, 1, 2, 1][i % 4]}`,
           'aria-label':n + (open ? (st ? ' · ' + AR(st) + ' نجوم' : '') : ' · مغلق'),
           on:{ click:() => open ? (hasCards(key) ? go('#/learn/' + encodeURIComponent(key)) : lessonQuiz(key)) : jumpOffer(i, key, n) } },
           el('span', { class:'disc', html: open ? (st === 3 ? '👑' : AR(i + 1)) : icon('lock') }),
@@ -1856,7 +1860,14 @@ function path(){
       sec.append(wrap); app.append(sec);
     });
   });
-  setTimeout(() => { const c = app.querySelector('.pnode.cur'); if(c) c.scrollIntoView({ block:'center' }); }, 50);
+  setTimeout(() => {
+    let last = null; try{ last = sessionStorage.getItem('rz-path-last'); }catch(e){}
+    const all = [...app.querySelectorAll('.pnode[data-key]')], at = last ? all.findIndex(b => b.dataset.key === last) : -1;
+    /* after a lesson: show the lesson that follows it (or the same one if it is the last open lesson); otherwise where the learner reached with the teacher */
+    let c = null;
+    if(at >= 0){ const nx = all[at + 1]; c = nx && !nx.classList.contains('locked') ? nx : all[at]; c.classList.add('back-here'); }
+    c = c || app.querySelector('.pnode.cur'); if(c) c.scrollIntoView({ block:'center' });
+  }, 50);
 }
 function jumpOffer(i, key, name){
   RZ.sheet((box, close) => {
