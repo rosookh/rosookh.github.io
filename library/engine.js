@@ -1177,7 +1177,7 @@ let LSA = null;
 function sndBtns(cap){
   const ks = CAPSND[cap]; if(!ks) return '';
   return el('div', { class:'lsnd' }, ks.map(k => { const [syl, f] = LSND[k];
-    const b = el('button', { type:'button', class:'lsb', 'aria-label':'استمع: ' + syl }, '🔊 ' + syl);
+    const b = el('button', { type:'button', class:'lsb', 'aria-label':'استمع: ' + syl, title: k === 'ء' ? '' : 'بصوت الشيخ شاهر السيدي، بإذنه' }, '🔊 ' + syl);
     b.addEventListener('click', e => { e.stopPropagation();
       if(LSA){ LSA.pause(); document.querySelectorAll('.lsb.on').forEach(x => x.classList.remove('on')); }
       LSA = new Audio('../makharij/snd/' + f + '.mp3'); b.classList.add('on');
