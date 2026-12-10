@@ -104,7 +104,7 @@ select{font:inherit;color:var(--ink);background:var(--page);border:1px solid var
 .hvn{font-family:var(--f-q);font-size:.8em;color:var(--muted);white-space:nowrap}
 .hv{font:inherit;line-height:inherit;border:1px dashed var(--line);background:var(--page);border-radius:8px;padding:0 6px;margin:2px 0;text-align:inherit;color:inherit;display:inline;-webkit-box-decoration-break:clone;box-decoration-break:clone;cursor:pointer;touch-action:manipulation}
 .hv .hvt{filter:blur(8px);user-select:none}
-.hv.g,.hv.r{cursor:default}.hv.g .hvt,.hv.r .hvt{filter:none}
+.hv.g,.hv.r{cursor:pointer}.hv.g .hvt,.hv.r .hvt{filter:none}
 .hv.g{background:var(--good-soft);border:1px solid var(--good);color:var(--good-ink,#2E6B3F)}
 .hv.r{background:var(--bad-soft,#f9e1de);border:1px solid var(--bad);color:var(--bad,#B4443A)}
 .sr-head{text-align:center;display:flex;flex-direction:column;gap:2px}.sr-name{font-family:var(--f-q);font-size:30px}.sr-bas{font-family:var(--f-q);font-size:24px}
@@ -368,16 +368,20 @@ function sState(n){
 }
 const ST_T={none:'لم تبدأ بها',open:'بدأت، بلا تقييم بعد',good:'ممتاز',mid:'متوسط',bad:'تحتاج مراجعة'};
 
-/* ضغطة واحدة = قرأتها صحيحة (أخضر)، ضغطتان = أخطأت (أحمر) */
-function tapper(el,on1,on2){
-  let t=null;
-  el.addEventListener('click',()=>{ if(t){clearTimeout(t);t=null;on2()} else t=setTimeout(()=>{t=null;on1()},300); });
+/* الضغطة الأولى تكشف الآية بالأخضر، وكل ضغطة بعدها تبدّل بين الأحمر (أخطأت) والأخضر */
+const TAPHELP='اقرأ الآية المخفية من حفظك، ثم اضغطها فتظهر بالأخضر. إذا أخطأت فيها اضغطها مرة ثانية فتصير حمراء، وكل ضغطة تبدّل بين الأحمر والأخضر.';
+const SNAP={};
+// set a verse's state; a later change replaces the earlier result instead of adding a new one
+function setVerse(n,a,s,first){
+  const k=n+':'+a;
+  if(first){ SNAP[k]={hm:HM[k]?JSON.parse(JSON.stringify(HM[k])):null,len:(HS[n]&&HS[n].r?HS[n].r.length:0)}; hz(s==='g',n); }
+  else if(SNAP[k]){ const sn=SNAP[k]; if(sn.hm) HM[k]=JSON.parse(JSON.stringify(sn.hm)); else delete HM[k]; if(HS[n]&&HS[n].r) HS[n].r=HS[n].r.slice(0,sn.len); }
+  mark(n,a,s==='g');
 }
-const TAPHELP='اقرأ الآية المخفية من حفظك، ثم اضغطها: ضغطة واحدة إذا قرأتها صحيحة فتظهر بالأخضر، وضغطتان إذا أخطأت فتظهر بالأحمر.';
-function hiddenVerse(n,a,state,onSet){
-  const b=$('button',{class:'hv '+(state||''),'aria-label':state?('الآية '+AR(a)):'آية مخفية رقم '+AR(a)+'، اضغطها مرة إذا قرأتها صحيحة ومرتين إذا أخطأت'},
+function hiddenVerse(n,a,state,onTap){
+  const b=$('button',{class:'hv '+(state||''),'aria-label':state?('الآية '+AR(a)+(state==='g'?'، صحيحة. اضغط إذا أخطأت':'، فيها خطأ. اضغط لتجعلها صحيحة')):'آية مخفية رقم '+AR(a)+'، اضغطها لتظهر'},
     $('span',{class:'hvt'},vt(n,a)),' ',$('span',{class:'hvn'},'﴿'+AR(a)+'﴾'));
-  tapper(b,()=>onSet('g'),()=>onSet('r'));
+  b.addEventListener('click',()=>onTap(state?(state==='g'?'r':'g'):'g',!state));
   return b;
 }
 
@@ -421,6 +425,7 @@ function renderBA(v){
     v.append($('b',{},'اختر النطاق'),gr);return;
   }
   const q=BA.qs[BA.i];
+  BA.tot=0;BA.score=0;BA.qs.slice(0,BA.i).forEach(x=>x.hid.forEach(k=>{if(x.st[k]){BA.tot++;if(x.st[k]==='g')BA.score++}}));
   if(!q){
     const pct=BA.tot?Math.round(100*BA.score/BA.tot):0;
     v.append($('div',{class:'card qz',style:'align-items:center;text-align:center'},$('div',{class:'muted'},BA.sc.t),$('div',{class:'score'},AR(BA.score)+' / '+AR(BA.tot)),
@@ -436,12 +441,12 @@ function renderBA(v){
   const lo=Math.min(q.a,...q.hid), hi=Math.max(q.a,...q.hid);
   for(let k=lo;k<=hi;k++){
     if(k===q.a){ text.append($('span',{class:'shown'},vt(q.n,k)+' ',$('span',{class:'hvn'},'﴿'+AR(k)+'﴾')),' '); continue; }
-    text.append(hiddenVerse(q.n,k,q.st[k],s=>{ if(q.st[k]) return; q.st[k]=s; BA.tot++; if(s==='g')BA.score++; mark(q.n,k,s==='g'); hz(s==='g',q.n); render(); }),' ');
+    text.append(hiddenVerse(q.n,k,q.st[k],(s,first)=>{ q.st[k]=s; setVerse(q.n,k,s,first); render(); }),' ');
   }
   box.append(text);
   if(q.hid.every(k=>q.st[k])){
     const allOk=q.hid.every(k=>q.st[k]==='g');
-    box.append($('div',{class:'fb'},allOk?'✓ أحسنت.':'المواضع الحمراء صارت في «أخطاء الحفظ»، وتعود لك حتى تثبت.'),
+    box.append($('div',{class:'fb'},allOk?'✓ أحسنت. إذا أخطأت في آية اضغطها لتصير حمراء.':'المواضع الحمراء صارت في «أخطاء الحفظ»، وتعود لك حتى تثبت.'),
       $('div',{class:'tools'},$('button',{class:'btn pri',on:{click:()=>{BA.i++;render()}}},BA.i+1<BA.qs.length?'التالي':'النتيجة'),$('button',{class:'btn',on:{click:()=>{BA=null;render()}}},'إنهاء')));
   }
   v.append(box);
@@ -454,7 +459,7 @@ function startSR(n){ sOpen(n); SR={n,st:{},lv:ST.lv}; ST.tab='sr'; ST.surah[ST.l
 function renderSR(v){
   if(SR&&!levelSurahs().includes(SR.n)) SR=null;
   if(!SR){
-    v.append($('p',{class:'muted',style:'margin:0'},'اختر سورة: تظهر باسمها والبسملة، وكل آياتها مخفية. سمّعها آيةً آية، واضغط كل آية بعد قراءتها: ضغطة واحدة إذا قرأتها صحيحة، وضغطتان إذا أخطأت. ثم أعد الحمراء حتى تصير كلها خضراء.'));
+    v.append($('p',{class:'muted',style:'margin:0'},'اختر سورة: تظهر باسمها والبسملة، وكل آياتها مخفية. سمّعها آيةً آية، واضغط كل آية بعد قراءتها فتظهر بالأخضر، وإذا أخطأت فيها اضغطها مرة ثانية فتصير حمراء. ثم أعد الحمراء حتى تصير كلها خضراء.'));
     v.append(strip(n=>startSR(n),null));return;
   }
   const n=SR.n,L=S(n).ayat;
@@ -464,10 +469,10 @@ function renderSR(v){
     $('span',{class:'muted'},'✓ '+AR(g)+' · ✗ '+AR(r)+' · من '+AR(L))),
     $('div',{class:'prog'},$('i',{style:`width:${g*100/L}%;background:var(--good)`})));
   box.append($('div',{class:'sr-head'},$('div',{class:'sr-name'},'سورة '+S(n).name),n!==9?$('div',{class:'sr-bas'},BASMALA):null));
-  box.append($('div',{class:'muted',style:'font-size:13.5px'},'ضغطة واحدة على الآية: قرأتها صحيحة (أخضر). ضغطتان: أخطأت (أحمر).'));
+  box.append($('div',{class:'muted',style:'font-size:13.5px'},TAPHELP));
   const text=$('div',{class:'ba-text'});
   for(let k=1;k<=L;k++){
-    text.append(hiddenVerse(n,k,SR.st[k],s=>{ if(SR.st[k]) return; SR.st[k]=s; mark(n,k,s==='g'); hz(s==='g',n);
+    text.append(hiddenVerse(n,k,SR.st[k],(s,first)=>{ SR.st[k]=s; setVerse(n,k,s,first);
       if(Object.keys(SR.st).length===L&&Object.values(SR.st).every(x=>x==='g')&&window.RZ) RZ.toast('ما شاء الله، سمّعت سورة '+S(n).name+' كاملة');
       render(); }),' ');
   }
