@@ -99,6 +99,25 @@ select{font:inherit;color:var(--ink);background:var(--page);border:1px solid var
 .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .scope{border:1px solid var(--line);background:var(--page);border-radius:12px;padding:10px 12px;text-align:right;display:flex;flex-direction:column;gap:2px;min-height:56px}
 .scope small{color:var(--muted)}
+.ba-text{font-family:var(--f-q);font-size:23px;line-height:2.3}
+.ba-text .shown{background:var(--soft);border-radius:8px;padding:2px 6px}
+.hvn{font-family:var(--f-q);font-size:.8em;color:var(--muted);white-space:nowrap}
+.hv{font:inherit;line-height:inherit;border:1px dashed var(--line);background:var(--page);border-radius:8px;padding:0 6px;margin:2px 0;text-align:inherit;color:inherit;display:inline;-webkit-box-decoration-break:clone;box-decoration-break:clone;cursor:pointer;touch-action:manipulation}
+.hv .hvt{filter:blur(8px);user-select:none}
+.hv.g,.hv.r{cursor:default}.hv.g .hvt,.hv.r .hvt{filter:none}
+.hv.g{background:var(--good-soft);border:1px solid var(--good);color:var(--good-ink,#2E6B3F)}
+.hv.r{background:var(--bad-soft,#f9e1de);border:1px solid var(--bad);color:var(--bad,#B4443A)}
+.sr-head{text-align:center;display:flex;flex-direction:column;gap:2px}.sr-name{font-family:var(--f-q);font-size:30px}.sr-bas{font-family:var(--f-q);font-size:24px}
+.mapg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-bottom:8px}
+.mapt{border:1px solid var(--line);border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;gap:2px;align-items:center;min-height:56px;background:var(--page)}
+.mapt b{font-family:var(--f-q);font-size:18px;font-weight:400}.mapt small{font-size:11.5px;color:var(--muted)}
+.mapt.none{opacity:.45}.mapt.open{opacity:.8;border-style:dashed}
+.mapt.good{background:var(--good-soft);border-color:var(--good)}.mapt.good small{color:var(--good-ink,#2E6B3F)}
+.mapt.mid{background:var(--warn-soft);border-color:#C8862A}.mapt.mid small{color:#B06F16}
+.mapt.bad{background:var(--bad-soft,#f9e1de);border-color:var(--bad)}.mapt.bad small{color:var(--bad)}
+.map-leg{align-items:center}.mp{display:inline-block;width:14px;height:14px;border-radius:4px;margin-inline-end:4px;vertical-align:-2px;border:1px solid var(--line)}
+.mp.good{background:var(--good)}.mp.mid{background:#d97706}.mp.bad{background:var(--bad)}.mp.none{background:var(--page);opacity:.6}
+.mis-it{display:flex;flex-direction:column;gap:0;border-right:3px solid var(--bad);padding-right:10px}.mis-it .q{font-size:21px}
 @media (max-width:520px){.lv small{display:none}.lv b{font-size:14.5px}.root h2{font-size:28px}}
 @media (prefers-reduced-motion:no-preference){.prog i{transition:width .3s}}
 </style>
@@ -106,14 +125,17 @@ select{font:inherit;color:var(--ink);background:var(--page);border:1px solid var
 <main class="rz-main">
   <header style="display:flex;flex-direction:column;gap:4px">
     <h1 class="rz-title">مساعد الحفظ</h1>
-    <p class="rz-meta" style="margin:0">قسم إضافي لتجهيز السور المطلوبة في امتحانات المستويات: المتشابهات، وما قبل الآية وما بعدها، واختبارات حفظ، ومراجعة يومية لمحفوظك.</p>
+    <p class="rz-meta" style="margin:0">قسم إضافي لتجهيز السور المطلوبة في امتحانات المستويات: ما قبل الآية وما بعدها، وتسميع السورة، والمتشابهات، واختبارات حفظ، وخارطة حفظك، ودفتر أخطاء خاص بالحفظ، ومراجعة يومية لمحفوظك.</p>
   </header>
   <div class="levels" id="levels" role="group" aria-label="المستوى"></div>
   <div class="tabs" role="tablist" aria-label="الأدوات">
-    <button class="tab" role="tab" data-t="mt" aria-selected="true">المتشابهات</button>
     <button class="tab" role="tab" data-t="ba" aria-selected="false">ما قبلها وما بعدها</button>
+    <button class="tab" role="tab" data-t="sr" aria-selected="false">تسميع السورة</button>
+    <button class="tab" role="tab" data-t="mt" aria-selected="true">المتشابهات</button>
     <button class="tab" role="tab" data-t="quiz" aria-selected="false">اختبارات الحفظ</button>
     <button class="tab" role="tab" data-t="wr" aria-selected="false">التسميع الكتابي</button>
+    <button class="tab" role="tab" data-t="map" aria-selected="false">خارطة الحفظ</button>
+    <button class="tab" role="tab" data-t="mis" aria-selected="false">أخطاء الحفظ</button>
     <button class="tab" role="tab" data-t="rv" aria-selected="false">مراجعة محفوظي</button>
   </div>
   <main id="view"><p class="muted">جاري التحميل…</p></main>
@@ -128,7 +150,9 @@ let D=null; const ST={lv:'2',tab:'mt',surah:{},mtS:{},hide:false,baD:'1'};
 try{Object.assign(ST,JSON.parse(localStorage.getItem('hifz-ui')||'{}'))}catch(e){}
 if(location.hash==='#review') ST.tab='rv';
 if(location.hash==='#write') ST.tab='wr';
-if(!['mt','ba','quiz','wr','rv'].includes(ST.tab)) ST.tab='mt';
+if(location.hash==='#map') ST.tab='map';
+if(location.hash==='#mistakes') ST.tab='mis';
+if(!['mt','ba','sr','quiz','wr','map','mis','rv'].includes(ST.tab)) ST.tab='ba';
 const save=()=>{try{localStorage.setItem('hifz-ui',JSON.stringify({lv:ST.lv,tab:ST.tab,surah:ST.surah,mtS:ST.mtS,baD:ST.baD}))}catch(e){}};
 let BEST={};try{BEST=JSON.parse(localStorage.getItem('hifz-best')||'{}')}catch(e){}
 const LVC={1:'--l1',2:'--l2',3:'--l3'};
@@ -234,7 +258,7 @@ function genQ(sc){
       let pool=[];for(let k=1;k<=S(n).ayat;k++) if(k!==a+1&&k!==a) pool.push(vt(n,k));
       if(pool.length<3) pool=pool.concat(allVerses(near(n).slice(1)).map(([m,b])=>vt(m,b)));
       const wr=shuffle(uniq(pool,x=>x)).filter(x=>x!==vt(n,a+1)).slice(0,3); if(wr.length<3) continue;
-      return {p:'ما الآية التي تلي قوله تعالى في سورة '+S(n).name+'؟',stem:vt(n,a),a:vt(n,a+1),w:wr,e:ref(n,a+1)};
+      return {vn:n,va:a,p:'ما الآية التي تلي قوله تعالى في سورة '+S(n).name+'؟',stem:vt(n,a),a:vt(n,a+1),w:wr,e:ref(n,a+1)};
     }
     if(t==='complete'){
       const [n,a]=pick(vs);const w=V(n,a); if(w.length<6) continue;
@@ -242,13 +266,13 @@ function genQ(sc){
       let src=vs; if(src.length<20) src=allVerses(near(n));
       const pool=src.filter(([m,b])=>!(m===n&&b===a)&&V(m,b).length>=6).map(([m,b])=>{const x=V(m,b);return x.slice(Math.floor(x.length/2)).join(' ')});
       const wr=shuffle(uniq(pool,x=>x)).filter(x=>x!==tail).slice(0,3); if(wr.length<3) continue;
-      return {p:'أكمل الآية:',stem:w.slice(0,cut).join(' ')+' …',a:tail,w:wr,e:ref(n,a)};
+      return {vn:n,va:a,p:'أكمل الآية:',stem:w.slice(0,cut).join(' ')+' …',a:tail,w:wr,e:ref(n,a)};
     }
     if(t==='order'){
       const n=pick(sc.s); if(S(n).ayat<3) continue;
       let a=1+rnd(S(n).ayat), b=1+rnd(S(n).ayat); if(a===b) continue; if(a>b)[a,b]=[b,a];
       const A=vt(n,a),B=vt(n,b); if(A===B) continue;
-      return {p:'في سورة '+S(n).name+': أيّ الآيتين تأتي أولًا؟',stem:null,a:A,w:[B],e:ref(n,a)+' قبل '+ref(n,b),two:true};
+      return {vn:n,va:a,p:'في سورة '+S(n).name+': أيّ الآيتين تأتي أولًا؟',stem:null,a:A,w:[B],e:ref(n,a)+' قبل '+ref(n,b),two:true};
     }
     if(t==='start'){
       const n=pick(sc.s);const a=1+rnd(S(n).ayat);
@@ -256,13 +280,13 @@ function genQ(sc){
       if(opts.length<5) allVerses(near(n).slice(1)).forEach(([m,b])=>opts.push(V(m,b).slice(0,2).join(' ')));
       const right=w.slice(0,2).join(' ');const wr=shuffle(uniq(opts,x=>x)).filter(x=>x!==right).slice(0,3); if(wr.length<3) continue;
       const pv=a>1?'بعد قوله: '+vt(n,a-1):'أول سورة '+S(n).name;
-      return {p:'بماذا تبدأ الآية '+AR(a)+' من سورة '+S(n).name+'؟',stem:a>1?vt(n,a-1)+' ﴿'+AR(a-1)+'﴾':null,a:right+' …',w:wr.map(x=>x+' …'),e:ref(n,a),note:pv};
+      return {vn:n,va:a,p:'بماذا تبدأ الآية '+AR(a)+' من سورة '+S(n).name+'؟',stem:a>1?vt(n,a-1)+' ﴿'+AR(a-1)+'﴾':null,a:right+' …',w:wr.map(x=>x+' …'),e:ref(n,a),note:pv};
     }
     if(t==='which'){
       const [n,a]=pick(vs);const txt=vt(n,a);
       if(sc.s.some(m=>m!==n&&allVerses([m]).some(([x,y])=>vt(x,y)===txt))) continue;
       const others=shuffle(sc.s.filter(m=>m!==n)).slice(0,3); if(others.length<3) continue;
-      return {p:'من أيّ سورة هذه الآية؟',stem:txt,a:'سورة '+S(n).name,w:others.map(m=>'سورة '+S(m).name),e:ref(n,a),ui:true};
+      return {vn:n,va:a,p:'من أيّ سورة هذه الآية؟',stem:txt,a:'سورة '+S(n).name,w:others.map(m=>'سورة '+S(m).name),e:ref(n,a),ui:true};
     }
     if(t==='blank'){
       const g=pick(mts);const own=g.o.filter(o=>sc.s.includes(o[0]));const [n,a,i]=pick(own);const w=V(n,a);const di=i+g.n;
@@ -274,7 +298,7 @@ function genQ(sc){
       const fill=shuffle(uniq(allVerses([n]).flatMap(([m,b])=>V(m,b)).map(strip),x=>x)).filter(x=>x!==right&&!wr.includes(x));
       wr=wr.concat(fill).slice(0,3);
       const stem=w.map((x,k)=>k===di?'⬚':x).join(' ');
-      return {p:'متشابهات: ما الكلمة الناقصة في الموضع ⬚ من سورة '+S(n).name+'؟',stem,a:right,w:wr,e:ref(n,a)+' · المقطع المشترك يرد أيضًا في: '+g.o.filter(o=>!(o[0]===n&&o[1]===a)).map(o=>ref(o[0],o[1])).join('، ')};
+      return {vn:n,va:a,p:'متشابهات: ما الكلمة الناقصة في الموضع ⬚ من سورة '+S(n).name+'؟',stem,a:right,w:wr,e:ref(n,a)+' · المقطع المشترك يرد أيضًا في: '+g.o.filter(o=>!(o[0]===n&&o[1]===a)).map(o=>ref(o[0],o[1])).join('، ')};
     }
   }
   return null;
@@ -310,7 +334,7 @@ function renderQuiz(v){
   q.opts.forEach(o=>{
     const b=$('button',{class:'opt'+(q.ui?' ui':''),disabled:QZ.ans!=null},o);
     if(QZ.ans!=null){if(o===q.a)b.classList.add('ok');else if(o===QZ.ans)b.classList.add('no')}
-    b.addEventListener('click',()=>{if(QZ.ans!=null)return;QZ.ans=o;const ok=o===q.a;if(ok)QZ.score++;hz(ok,QZ.sc.s.length===1?QZ.sc.s[0]:null);render()});
+    b.addEventListener('click',()=>{if(QZ.ans!=null)return;QZ.ans=o;const ok=o===q.a;if(ok)QZ.score++;hz(ok,QZ.sc.s.length===1?QZ.sc.s[0]:null);if(q.vn)mark(q.vn,q.va,ok);render()});
     opts.append(b);
   });
   box.append(opts);
@@ -321,94 +345,178 @@ function renderQuiz(v){
   v.append(box);
 }
 
-/* ---------- ما قبلها وما بعدها ---------- */
+/* ---------- سجل الحفظ: نتائج كل سورة (للخارطة) ودفتر أخطاء الحفظ ---------- */
+const HS_KEY='hifz-stat', HM_KEY='hifz-mistakes';
+let HS={},HM={};
+try{HS=JSON.parse(localStorage.getItem(HS_KEY)||'{}')}catch(e){}
+try{HM=JSON.parse(localStorage.getItem(HM_KEY)||'{}')}catch(e){}
+const hsSave=()=>{try{localStorage.setItem(HS_KEY,JSON.stringify(HS));localStorage.setItem(HM_KEY,JSON.stringify(HM))}catch(e){}};
+// ok/wrong for one verse: feeds the map (last 30 results per surah) and the mistakes notebook
+function mark(n,a,ok){
+  if(!n||!a) return;
+  const s=HS[n]||(HS[n]={r:[],t:0}); s.r.push(ok?1:0); if(s.r.length>30) s.r=s.r.slice(-30); s.t=Date.now();
+  const k=n+':'+a, m=HM[k];
+  if(!ok){ HM[k]={n,a,c:(m?m.c:0)+1,ok:0,t:Date.now()}; }
+  else if(m){ m.ok=(m.ok||0)+1; if(m.ok>=2) delete HM[k]; }
+  hsSave();
+}
+function sOpen(n){ const s=HS[n]||(HS[n]={r:[],t:0}); s.t=s.t||Date.now(); s.o=1; hsSave(); }
+function sState(n){
+  const s=HS[n]; if(!s||!s.r||!s.r.length) return s&&s.o?'open':'none';
+  const r=s.r.slice(-15), p=r.reduce((x,y)=>x+y,0)/r.length;
+  return p>=.85?'good':p>=.6?'mid':'bad';
+}
+const ST_T={none:'لم تبدأ بها',open:'بدأت، بلا تقييم بعد',good:'ممتاز',mid:'متوسط',bad:'تحتاج مراجعة'};
+
+/* ضغطة واحدة = قرأتها صحيحة (أخضر)، ضغطتان = أخطأت (أحمر) */
+function tapper(el,on1,on2){
+  let t=null;
+  el.addEventListener('click',()=>{ if(t){clearTimeout(t);t=null;on2()} else t=setTimeout(()=>{t=null;on1()},300); });
+}
+const TAPHELP='اقرأ الآية المخفية من حفظك، ثم اضغطها: ضغطة واحدة إذا قرأتها صحيحة فتظهر بالأخضر، وضغطتان إذا أخطأت فتظهر بالأحمر.';
+function hiddenVerse(n,a,state,onSet){
+  const b=$('button',{class:'hv '+(state||''),'aria-label':state?('الآية '+AR(a)):'آية مخفية رقم '+AR(a)+'، اضغطها مرة إذا قرأتها صحيحة ومرتين إذا أخطأت'},
+    $('span',{class:'hvt'},vt(n,a)),' ',$('span',{class:'hvn'},'﴿'+AR(a)+'﴾'));
+  tapper(b,()=>onSet('g'),()=>onSet('r'));
+  return b;
+}
+
+/* ---------- ما قبلها وما بعدها: الآية ظاهرة، وما قبلها أو بعدها مخفي ---------- */
 let BA=null;
-const norm=x=>x.replace(/[ً-ٰٟۖ-ۭـ]/g,'').replace(/[ٱأإآ]/g,'ا').replace(/ى/g,'ي').trim();
-const BAD=[{k:'1',t:'سهل',s:'الخيارات من آيات السورة نفسها.'},{k:'2',t:'متوسط',s:'الخيارات آيات تتشابه بداياتها مع الجواب.'},{k:'3',t:'صعب',s:'بلا خيارات: تذكّر الآية وسمّعها، ثم اكشفها وقيّم نفسك.'}];
+const norm=x=>x.replace(/[ً-ٰٟۖ-ۭـ]/g,'').replace(/[ٱأإآ]/g,'ا').replace(/ى/g,'ي').trim();
 let REP=null;
 function baRepeated(t){
   if(!REP||REP.lv!==ST.lv){ const c={}; allVerses(levelSurahs()).forEach(([m,k])=>{const x=vt(m,k);c[x]=(c[x]||0)+1}); REP={lv:ST.lv,c}; }
   return REP.c[t]>1;
 }
-function baQ(sc,lvl){
+const PATS={pp:[-2,-1],pn:[-1,1],nn:[1,2]};
+const PAT_T={pp:'اقرأ الآيتين اللتين قبلها',pn:'اقرأ الآية التي قبلها والآية التي بعدها',nn:'اقرأ الآيتين اللتين بعدها'};
+function baMake(n,a,pat){
+  const L=S(n).ayat, hid=PATS[pat].map(d=>a+d);
+  if(hid.some(x=>x<1||x>L)) return null;
+  if(baRepeated(vt(n,a))) return null;
+  return {n,a,pat,hid,st:{}};
+}
+function baQ(sc){
   const vs=allVerses(sc.s);
-  for(let tries=0;tries<60;tries++){
-    const [n,a]=pick(vs); const S_=S(n);
-    const canNext=a<S_.ayat, canPrev=a>1; if(!canNext&&!canPrev) continue;
-    const dir=canNext&&canPrev?(Math.random()<.5?'next':'prev'):(canNext?'next':'prev');
-    const b=dir==='next'?a+1:a-1; const ans=vt(n,b);
-    if(ans===vt(n,a)) continue;
-    // skip verses repeated word for word (e.g. الكافرون ٣ و٥): "what comes after" would be ambiguous
-    if(baRepeated(vt(n,a))) continue;
-    const q={n,a,b,dir,stem:vt(n,a),ans,p:(dir==='next'?'ما الآية التي بعد':'ما الآية التي قبل')+' قوله تعالى في سورة '+S_.name+'؟'};
-    if(lvl==='3') return q;
-    let pool=[];
-    if(lvl==='2'){
-      const w0=norm(V(n,b)[0]);
-      const lv=allVerses(levelSurahs());
-      pool=lv.filter(([m,c])=>!(m===n&&(c===b||c===a))&&norm(V(m,c)[0])===w0).map(([m,c])=>vt(m,c));
-      if(pool.length<3){ const l0=w0[0]; pool=pool.concat(shuffle(lv.filter(([m,c])=>!(m===n&&(c===b||c===a))&&norm(V(m,c)[0])[0]===l0).map(([m,c])=>vt(m,c)))); }
-    }
-    if(pool.length<3){ for(let k=1;k<=S_.ayat;k++) if(k!==a&&k!==b) pool.push(vt(n,k)); }
-    if(pool.length<3) pool=pool.concat(allVerses(near(n).slice(1)).map(([m,c])=>vt(m,c)));
-    const L=ans.split(' ').length;
-    const cand=shuffle(uniq(pool,x=>x)).filter(x=>x!==ans&&x!==q.stem).sort((x,y)=>Math.abs(x.split(' ').length-L)-Math.abs(y.split(' ').length-L)).slice(0,8);
-    const wr=shuffle(cand).slice(0,3); if(wr.length<3) continue;
-    q.opts=shuffle([ans,...wr]); return q;
-  }
+  for(let k=0;k<80;k++){ const [n,a]=pick(vs); const q=baMake(n,a,pick(Object.keys(PATS))); if(q) return q; }
   return null;
 }
-function startBA(sc){
-  const qs=[];let guard=0;while(qs.length<10&&guard++<200){const q=baQ(sc,ST.baD);if(q&&!qs.some(x=>x.n===q.n&&x.a===q.a&&x.dir===q.dir))qs.push(q)}
-  BA={sc,qs,i:0,score:0,ans:null,shown:false,lv:ST.lv,d:ST.baD};render();
+function baQfor(n,m){ // a question in which verse m is one of the hidden ones
+  const opts=[];for(const [pat,ds] of Object.entries(PATS)) ds.forEach(d=>opts.push([m-d,pat]));
+  for(const [a,pat] of shuffle(opts)){ const q=baMake(n,a,pat); if(q) return q; }
+  return null;
+}
+function startBA(sc,qs){
+  if(!qs){ qs=[];let guard=0;while(qs.length<10&&guard++<300){const q=baQ(sc);if(q&&!qs.some(x=>x.n===q.n&&x.a===q.a))qs.push(q)} }
+  sc.s.forEach(sOpen);
+  BA={sc,qs,i:0,score:0,tot:0,lv:ST.lv};ST.tab='ba';save();render();scrollTo(0,0);
 }
 function renderBA(v){
-  if(BA&&BA.lv!==ST.lv) BA=null;
+  if(BA&&BA.lv!==ST.lv&&!BA.sc.mis) BA=null;
   if(!BA){
-    v.append($('p',{class:'muted',style:'margin:0'},'تظهر لك آية، فتختار الآية التي قبلها أو بعدها. بعد كل إجابة يظهر الجواب مع اسم السورة ورقم الآية.'));
-    const chips=$('div',{class:'lvchips',role:'group','aria-label':'مستوى الصعوبة'});
-    const hint=$('div',{class:'rz-note'},BAD.find(x=>x.k===ST.baD).s);
-    BAD.forEach(d=>chips.append($('button',{class:'rz-chip','aria-pressed':String(d.k===ST.baD),on:{click:e=>{ST.baD=d.k;save();chips.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===e.currentTarget)));hint.textContent=d.s}}},d.t)));
-    v.append($('div',{class:'card',style:'display:flex;flex-direction:column;gap:10px'},$('b',{},'مستوى الصعوبة'),chips,hint));
+    v.append($('p',{class:'muted',style:'margin:0'},'تظهر لك آية مكتوبة، والآيات حولها مخفية: مرةً الآيتان قبلها، ومرةً آية قبلها وآية بعدها، ومرةً الآيتان بعدها. اقرأ المخفي من حفظك ثم اكشفه.'));
     const gr=$('div',{class:'grid2'});
     scopes().forEach(sc=>gr.append($('button',{class:'scope',style:sc.one?'':'border-color:var(--acc)',on:{click:()=>startBA(sc)}},$('b',{},sc.t),$('small',{},sc.one?AR(S(sc.s[0]).ayat)+' آية':AR(sc.s.length)+' سورة'))));
     v.append($('b',{},'اختر النطاق'),gr);return;
   }
   const q=BA.qs[BA.i];
   if(!q){
-    v.append($('div',{class:'card qz',style:'align-items:center;text-align:center'},$('div',{class:'muted'},BA.sc.t+' · '+BAD.find(x=>x.k===BA.d).t),$('div',{class:'score'},AR(BA.score)+' / '+AR(BA.qs.length)),
-      $('div',{},BA.score>=8?'ممتاز، ربطك بين الآيات قوي، بارك الله فيك':BA.score>=5?'جيد، راجع المواضع التي أخطأت فيها':'تحتاج السورة مراجعة: سمّعها آيةً آية مع ربط كل آية بما بعدها'),
-      $('div',{class:'tools',style:'justify-content:center'},$('button',{class:'btn pri',on:{click:()=>startBA(BA.sc)}},'جولة جديدة'),$('button',{class:'btn',on:{click:()=>{BA=null;render()}}},'نطاق آخر'))));
+    const pct=BA.tot?Math.round(100*BA.score/BA.tot):0;
+    v.append($('div',{class:'card qz',style:'align-items:center;text-align:center'},$('div',{class:'muted'},BA.sc.t),$('div',{class:'score'},AR(BA.score)+' / '+AR(BA.tot)),
+      $('div',{},pct>=85?'ممتاز، ربطك بين الآيات قوي، بارك الله فيك':pct>=60?'جيد، والمواضع التي أخطأت فيها صارت في «أخطاء الحفظ»':'تحتاج السورة مراجعة: سمّعها آيةً آية، والمواضع التي أخطأت فيها في «أخطاء الحفظ»'),
+      $('div',{class:'tools',style:'justify-content:center'},BA.sc.mis?$('button',{class:'btn pri',on:{click:()=>{ST.tab='mis';BA=null;save();render()}}},'رجوع إلى أخطاء الحفظ'):$('button',{class:'btn pri',on:{click:()=>startBA(BA.sc)}},'جولة جديدة'),$('button',{class:'btn',on:{click:()=>{BA=null;render()}}},'نطاق آخر'))));
     return;
   }
   const box=$('div',{class:'card qz'});
-  box.append($('div',{class:'tools',style:'justify-content:space-between'},$('span',{class:'muted'},BA.sc.t),$('span',{class:'muted'},'سؤال '+AR(BA.i+1)+' من '+AR(BA.qs.length))),
-    $('div',{class:'prog'},$('i',{style:`width:${BA.i*100/BA.qs.length}%`})),$('div',{class:'prompt'},q.p),$('div',{class:'stem'},q.stem));
-  const answered=BA.ans!=null;
-  const reveal=()=>$('div',{class:'ba-ans'},$('span',{class:'ref'},(q.dir==='next'?'الآية التي بعدها: ':'الآية التي قبلها: ')+'سورة '+S(q.n).name+'، الآية '+AR(q.b)),$('div',{class:'q',style:'font-size:22px'},q.ans));
-  if(BA.d==='3'){
-    if(!BA.shown){ box.append($('div',{class:'muted',style:'font-size:14px'},'سمّع الآية من حفظك، ثم اكشفها.'),$('div',{class:'tools'},$('button',{class:'btn pri',on:{click:()=>{BA.shown=true;render()}}},'اكشف الإجابة'))); }
-    else{
-      box.append(reveal());
-      if(!answered) box.append($('div',{class:'tools'},$('button',{class:'btn',on:{click:()=>{BA.ans='ok';BA.score++;hz(true,q.n);render()}}},'✓ سمّعتها صحيحة'),$('button',{class:'btn',on:{click:()=>{BA.ans='no';hz(false,q.n);render()}}},'✗ أخطأت فيها')));
-    }
-  } else {
-    const opts=$('div',{class:'opts'});
-    q.opts.forEach(o=>{
-      const b=$('button',{class:'opt',disabled:answered},o);
-      if(answered){if(o===q.ans)b.classList.add('ok');else if(o===BA.ans)b.classList.add('no')}
-      b.addEventListener('click',()=>{if(BA.ans!=null)return;BA.ans=o;const ok=o===q.ans;if(ok)BA.score++;hz(ok,q.n);render()});
-      opts.append(b);
-    });
-    box.append(opts);
-    if(answered) box.append(reveal());
+  box.append($('div',{class:'tools',style:'justify-content:space-between'},$('span',{class:'muted'},BA.sc.t),$('span',{class:'muted'},AR(BA.i+1)+' من '+AR(BA.qs.length))),
+    $('div',{class:'prog'},$('i',{style:`width:${BA.i*100/BA.qs.length}%`})),
+    $('div',{class:'prompt'},'سورة '+S(q.n).name+': '+PAT_T[q.pat]+'.'),$('div',{class:'muted',style:'font-size:13.5px'},TAPHELP));
+  const text=$('div',{class:'ba-text'});
+  const lo=Math.min(q.a,...q.hid), hi=Math.max(q.a,...q.hid);
+  for(let k=lo;k<=hi;k++){
+    if(k===q.a){ text.append($('span',{class:'shown'},vt(q.n,k)+' ',$('span',{class:'hvn'},'﴿'+AR(k)+'﴾')),' '); continue; }
+    text.append(hiddenVerse(q.n,k,q.st[k],s=>{ if(q.st[k]) return; q.st[k]=s; BA.tot++; if(s==='g')BA.score++; mark(q.n,k,s==='g'); hz(s==='g',q.n); render(); }),' ');
   }
-  if(answered){
-    const ok=BA.ans===q.ans||BA.ans==='ok';
-    box.append($('div',{class:'fb'},ok?'✓ أحسنت.':'✗ راجع الآية المحددة بالأخضر.'),
-      $('div',{class:'tools'},$('button',{class:'btn pri',on:{click:()=>{BA.i++;BA.ans=null;BA.shown=false;render()}}},BA.i+1<BA.qs.length?'السؤال التالي':'النتيجة'),$('button',{class:'btn',on:{click:()=>{BA=null;render()}}},'إنهاء')));
+  box.append(text);
+  if(q.hid.every(k=>q.st[k])){
+    const allOk=q.hid.every(k=>q.st[k]==='g');
+    box.append($('div',{class:'fb'},allOk?'✓ أحسنت.':'المواضع الحمراء صارت في «أخطاء الحفظ»، وتعود لك حتى تثبت.'),
+      $('div',{class:'tools'},$('button',{class:'btn pri',on:{click:()=>{BA.i++;render()}}},BA.i+1<BA.qs.length?'التالي':'النتيجة'),$('button',{class:'btn',on:{click:()=>{BA=null;render()}}},'إنهاء')));
   }
   v.append(box);
+}
+
+/* ---------- تسميع السورة كاملة ---------- */
+const BASMALA='بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
+let SR=null;
+function startSR(n){ sOpen(n); SR={n,st:{},lv:ST.lv}; ST.tab='sr'; ST.surah[ST.lv]=n; save(); render(); scrollTo(0,0); }
+function renderSR(v){
+  if(SR&&!levelSurahs().includes(SR.n)) SR=null;
+  if(!SR){
+    v.append($('p',{class:'muted',style:'margin:0'},'اختر سورة: تظهر باسمها والبسملة، وكل آياتها مخفية. سمّعها آيةً آية، واضغط كل آية بعد قراءتها: ضغطة واحدة إذا قرأتها صحيحة، وضغطتان إذا أخطأت. ثم أعد الحمراء حتى تصير كلها خضراء.'));
+    v.append(strip(n=>startSR(n),null));return;
+  }
+  const n=SR.n,L=S(n).ayat;
+  const g=Object.values(SR.st).filter(x=>x==='g').length, r=Object.values(SR.st).filter(x=>x==='r').length;
+  const box=$('div',{class:'card qz'});
+  box.append($('div',{class:'tools',style:'justify-content:space-between'},$('button',{class:'btn',on:{click:()=>{SR=null;render()}}},'سورة أخرى'),
+    $('span',{class:'muted'},'✓ '+AR(g)+' · ✗ '+AR(r)+' · من '+AR(L))),
+    $('div',{class:'prog'},$('i',{style:`width:${g*100/L}%;background:var(--good)`})));
+  box.append($('div',{class:'sr-head'},$('div',{class:'sr-name'},'سورة '+S(n).name),n!==9?$('div',{class:'sr-bas'},BASMALA):null));
+  box.append($('div',{class:'muted',style:'font-size:13.5px'},'ضغطة واحدة على الآية: قرأتها صحيحة (أخضر). ضغطتان: أخطأت (أحمر).'));
+  const text=$('div',{class:'ba-text'});
+  for(let k=1;k<=L;k++){
+    text.append(hiddenVerse(n,k,SR.st[k],s=>{ if(SR.st[k]) return; SR.st[k]=s; mark(n,k,s==='g'); hz(s==='g',n);
+      if(Object.keys(SR.st).length===L&&Object.values(SR.st).every(x=>x==='g')&&window.RZ) RZ.toast('ما شاء الله، سمّعت سورة '+S(n).name+' كاملة');
+      render(); }),' ');
+  }
+  box.append(text);
+  const tools=$('div',{class:'tools'});
+  if(r) tools.append($('button',{class:'btn pri',on:{click:()=>{for(const k in SR.st) if(SR.st[k]==='r') delete SR.st[k]; render()}}},'أعد الآيات الحمراء ('+AR(r)+')'));
+  if(g===L) tools.append($('span',{class:'rv-done'},'✓ كل الآيات خضراء، بارك الله فيك'));
+  tools.append($('button',{class:'btn',on:{click:()=>{SR.st={};render();scrollTo(0,0)}}},'ابدأ من جديد'));
+  box.append(tools);
+  v.append(box);
+}
+
+/* ---------- خارطة الحفظ ---------- */
+function renderMap(v){
+  v.append($('p',{class:'muted',style:'margin:0'},'كل سورة بلون حسب تقييمك في التسميع وما قبلها وما بعدها واختبارات الحفظ (آخر ١٥ إجابة). اضغط السورة لتسمّعها.'));
+  v.append($('div',{class:'legend map-leg'},...['good','mid','bad','none'].map(s=>$('span',{},$('i',{class:'mp '+s}),ST_T[s]))));
+  const all=levelSurahs(), by={};
+  all.forEach(n=>{const g=n===2?'سورة البقرة':'جزء '+AR(S(n).juz);(by[g]||(by[g]=[])).push(n)});
+  const cnt={good:0,mid:0,bad:0};
+  Object.entries(by).forEach(([g,list])=>{
+    const c=$('div',{class:'mapg'});
+    list.forEach(n=>{const s=sState(n); if(cnt[s]!=null)cnt[s]++;
+      c.append($('button',{class:'mapt '+s,title:ST_T[s],on:{click:()=>startSR(n)}},$('b',{},S(n).name),$('small',{},ST_T[s])))});
+    v.append($('div',{class:'jz'},g),c);
+  });
+  v.insertBefore($('div',{class:'tools'},$('span',{},'ممتاز: '+AR(cnt.good)),$('span',{},'· متوسط: '+AR(cnt.mid)),$('span',{},'· تحتاج مراجعة: '+AR(cnt.bad)),$('span',{class:'muted'},'· من '+AR(all.length)+' سورة')),v.children[1]);
+}
+
+/* ---------- دفتر أخطاء الحفظ ---------- */
+function renderMis(v){
+  const items=Object.values(HM).sort((x,y)=>y.c-x.c||y.t-x.t);
+  if(!items.length){ v.append($('div',{class:'card'},$('b',{},'لا أخطاء محفوظة'),$('p',{class:'muted',style:'margin:6px 0 0'},'كل آية تخطئ فيها في «ما قبلها وما بعدها» أو «تسميع السورة» أو «اختبارات الحفظ» تُحفظ هنا، وتخرج بعد أن تقرأها صحيحة مرتين.'))); return; }
+  v.append($('div',{class:'card',style:'display:flex;flex-direction:column;gap:10px'},
+    $('b',{style:'font-size:18px'},AR(items.length)+' موضع يحتاج تثبيتًا'),
+    $('span',{class:'muted',style:'font-size:14px'},'يخرج الموضع من الدفتر بعد أن تقرأه صحيحًا مرتين.'),
+    $('div',{class:'tools'},$('button',{class:'btn pri',on:{click:()=>{
+      const qs=[];shuffle(items.slice(0,30)).forEach(m=>{if(qs.length<10){const q=baQfor(m.n,m.a);if(q&&!qs.some(x=>x.n===q.n&&x.a===q.a))qs.push(q)}});
+      if(!qs.length){RZ&&RZ.toast('ما قدرنا نبني أسئلة من هذه المواضع');return}
+      startBA({id:'mis',t:'أخطاء الحفظ',s:[...new Set(qs.map(q=>q.n))],mis:true},qs);
+    }}},'ركّز على أخطائي'))));
+  const by={};items.forEach(m=>(by[m.n]||(by[m.n]=[])).push(m));
+  Object.entries(by).sort((x,y)=>y[1].length-x[1].length).forEach(([n,list])=>{
+    n=+n; const c=$('div',{class:'card',style:'display:flex;flex-direction:column;gap:8px'},
+      $('div',{class:'tools',style:'justify-content:space-between'},$('b',{},'سورة '+S(n).name+' ('+AR(list.length)+')'),
+        $('button',{class:'btn',on:{click:()=>{const qs=list.map(m=>baQfor(n,m.a)).filter(Boolean).slice(0,10);if(qs.length)startBA({id:'mis'+n,t:'أخطاء سورة '+S(n).name,s:[n],mis:true},qs)}}},'اختبرني فيها')));
+    list.sort((x,y)=>x.a-y.a).forEach(m=>c.append($('div',{class:'mis-it'},$('span',{class:'q'},V(n,m.a).slice(0,6).join(' ')+(V(n,m.a).length>6?' …':'')),
+      $('small',{class:'muted'},'الآية '+AR(m.a)+' · أخطأت '+AR(m.c)+(m.c>1?' مرات':' مرة')+(m.ok?' · صحيحة مرة':'')))));
+    v.append(c);
+  });
 }
 
 /* ---------- مراجعة محفوظي ---------- */
@@ -467,7 +575,7 @@ function renderRv(v){
       const ok=done.includes(n);
       card.append($('div',{class:'rv-item'+(ok?' ok':'')},$('div',{style:'display:flex;flex-direction:column'},$('b',{},'سورة '+S(n).name),$('small',{class:'muted'},(h.last[n]?'آخر مراجعة: '+RZ.dateAR(h.last[n]):'لم تراجعها هنا بعد')+(h.miss[n]?' · أخطاء حديثة: '+AR(h.miss[n]):''))),
         $('div',{class:'tools'},
-          $('button',{class:'btn',on:{click:()=>{ST.lv=levelOf(n);ST.tab='ba';save();startBA({id:'s'+n,t:'سورة '+S(n).name,s:[n],one:true})}}},'اختبرني فيها'),
+          $('button',{class:'btn',on:{click:()=>{ST.lv=levelOf(n);save();startSR(n)}}},'سمّعها'),
           ok?$('span',{class:'rv-done'},'✓ تمّت'):$('button',{class:'btn pri',on:{click:()=>{const r=RZ.hifzDone(n);RZ.toast('بارك الله فيك · +٢٠ نقطة'+(r.goalReached?' · حقّقت هدفك اليومي':''));render()}}},'تمّت المراجعة'))));
     });
     v.append(card);
@@ -490,8 +598,8 @@ function render(){
   renderLevels();
   const v=document.getElementById('view');v.innerHTML='';
   if(QZ&&QZ.lv&&QZ.lv!==ST.lv)QZ=null;
-  document.getElementById('levels').hidden=ST.tab==='rv';
-  ({mt:renderMt,ba:renderBA,quiz:renderQuiz,wr:renderWr,rv:renderRv})[ST.tab](v);
+  document.getElementById('levels').hidden=ST.tab==='rv'||ST.tab==='mis';
+  ({mt:renderMt,ba:renderBA,sr:renderSR,quiz:renderQuiz,wr:renderWr,map:renderMap,mis:renderMis,rv:renderRv})[ST.tab](v);
 }
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{ST.tab=t.dataset.t;save();render()}));
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;render()}).catch(()=>{document.getElementById('view').innerHTML='<p class="muted">تعذّر تحميل البيانات. حدّث الصفحة.</p>'});
