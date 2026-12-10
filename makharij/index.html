@@ -75,6 +75,13 @@ header p{margin:0;max-width:46ch;color:var(--muted)}
 .sound .pill{font-size:15px}
 .sound .src{font-size:12px;color:var(--muted);width:100%}
 .sound video{width:100%;border-radius:8px;background:#000;aspect-ratio:16/9}
+.ltbl{width:100%;margin-top:4px}.ltbl summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:40px;display:flex;align-items:center}
+.ltg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.ltc{display:flex;flex-direction:column;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.ltc button{border:0;background:var(--surface);color:var(--ink);min-height:44px;font:inherit;font-family:var(--display);font-size:20px;padding:4px 2px}
+.ltc button.sy{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}.ltc button+button{border-top:1px solid var(--line);font-size:17px}
+.ltc button[aria-pressed="true"]{background:var(--accent);color:var(--surface)}.ltc .na{color:var(--muted);min-height:44px;display:grid;place-items:center}
+@media(min-width:620px){.ltg{grid-template-columns:repeat(9,minmax(0,1fr))}}
 .sound.empty{color:var(--muted);font-size:14px}
 .vid{font-size:14px;font-weight:600;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .note{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
@@ -282,6 +289,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </div>
 
 <script src="audio.js"></script>
+<script src="tables.js"></script>
 <script>
 (function(){
 const ar = n => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -570,7 +578,7 @@ function ctx(){ if(!actx){ const AC=window.AudioContext||window.webkitAudioConte
 document.addEventListener('pointerdown',()=>ctx(),{capture:true});
 document.addEventListener('keydown',()=>ctx(),{capture:true});
 function b64buf(u){ const b=atob(u.split(',')[1]); const a=new Uint8Array(b.length); for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i); return a.buffer; }
-function stopSound(){ try{cur_src&&cur_src.stop();}catch(e){} cur_src=null; document.querySelectorAll('.sound .pill').forEach(b=>b.setAttribute('aria-pressed','false')); }
+function stopSound(){ try{cur_src&&cur_src.stop();}catch(e){} cur_src=null; document.querySelectorAll('.sound .pill,.ltc button').forEach(b=>b.setAttribute('aria-pressed','false')); }
 async function play(src,btn){
   stopSound(); const c=ctx();
   if(btn) btn.setAttribute('aria-pressed','true');
@@ -584,6 +592,22 @@ async function play(src,btn){
     try{ const url=URL.createObjectURL(new Blob([b64buf(src)],{type:'audio/mpeg'})); const el=new Audio(url); el.onended=()=>btn&&btn.setAttribute('aria-pressed','false'); await el.play(); }
     catch(e2){ if(btn)btn.setAttribute('aria-pressed','false'); const m=$('sndErr'); if(m) m.hidden=false; }
   }
+}
+const TBLD={};
+function ltable(k){
+  const T=(typeof TABLES!=='undefined')&&TABLES[k]; if(!T) return null;
+  const d=document.createElement('details'); d.className='ltbl';
+  const sm=document.createElement('summary'); sm.textContent='الحرف بالحركات والمدود، مع أمثلة من القرآن'; d.append(sm);
+  const g=document.createElement('div'); g.className='ltg'; d.append(g);
+  T.c.forEach((col,i)=>{ const c=document.createElement('div'); c.className='ltc';
+    col.forEach((txt,j)=>{ if(txt==='—'){ const n=document.createElement('span'); n.className='na'; n.textContent='—'; c.append(n); return; }
+      const b=document.createElement('button'); b.type='button'; if(j===0) b.className='sy'; b.textContent=txt; b.setAttribute('aria-pressed','false');
+      const id=T.f+'-'+(i+1)+(j?'w':'s');
+      b.addEventListener('click',async()=>{ try{ if(!TBLD[T.f]) TBLD[T.f]=fetch('tbl/'+T.f+'.json').then(r=>{if(!r.ok)throw 0;return r.json()});
+          const m=await TBLD[T.f]; play(m[id],b); }catch(e){ TBLD[T.f]=null; const er=$('sndErr'); if(er){er.textContent='تعذّر تحميل الصوت. تأكد من الاتصال بالإنترنت أول مرة.'; er.hidden=false;} } });
+      c.append(b); });
+    g.append(c); });
+  return d;
 }
 function renderSound(k,auto){
   const box=$('pSound'); let a=(typeof AUDIO!=='undefined')&&AUDIO[k]; if(a&&k==='ر'&&vowel==='kasr'&&a.kasr) a=a.kasr;
@@ -600,7 +624,7 @@ function renderSound(k,auto){
   const tch=document.createElement('span');tch.className='src';tch.textContent='الصوت للتوضيح، وضبط النطق يكون بالتلقّي من معلم متقن.';
   const src=document.createElement('span');src.className='src';src.textContent='إذا لم يظهر الصوت على الآيفون، تأكد أن زر الصامت مطفأ.';
   const er=document.createElement('span');er.className='src';er.id='sndErr';er.hidden=true;er.textContent='تعذّر تشغيل الصوت. جرّب متصفحًا آخر.';
-  box.append(b1); if(b2){ const cap=document.createElement('span'); cap.className='src'; cap.textContent='درس الحرف مع الحركات والأمثلة (فيديو قصير):'; box.append(cap,b2); } if(a.saidi){ const cr=document.createElement('span'); cr.className='src'; cr.textContent='بصوت فضيلة الشيخ شاهر السيدي، وبإذنه بالنشر.'; box.append(cr); } box.append(tch,src,er);
+  box.append(b1); if(b2){ const cap=document.createElement('span'); cap.className='src'; cap.textContent='درس الحرف مع الحركات والأمثلة (فيديو قصير):'; box.append(cap,b2); } if(a.saidi){ const cr=document.createElement('span'); cr.className='src'; cr.textContent='بصوت فضيلة الشيخ شاهر السيدي، وبإذنه بالنشر.'; box.append(cr); } const tb=ltable(k); if(tb) box.append(tb); box.append(tch,src,er);
   if(auto&&autoSound&&!tourT) setTimeout(()=>{ if(key===k) play(a.clip,b1); }, reduce?0:960);
 }
 
