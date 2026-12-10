@@ -75,7 +75,7 @@ header p{margin:0;max-width:46ch;color:var(--muted)}
 .sound .pill{font-size:15px}
 .sound .src{font-size:12px;color:var(--muted);width:100%}
 .sound video{width:100%;border-radius:8px;background:#000;aspect-ratio:16/9}
-.ltbl{width:100%;margin-top:4px}.ltbl summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:40px;display:flex;align-items:center}
+.ltbl{width:100%;margin-top:4px}.ltbl>b{display:block;margin-top:6px}
 .ltg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
 .ltc{display:flex;flex-direction:column;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 .ltc button{border:0;background:var(--surface);color:var(--ink);min-height:44px;font:inherit;font-family:var(--display);font-size:20px;padding:4px 2px}
@@ -596,8 +596,8 @@ async function play(src,btn){
 const TBLD={};
 function ltable(k){
   const T=(typeof TABLES!=='undefined')&&TABLES[k]; if(!T) return null;
-  const d=document.createElement('details'); d.className='ltbl';
-  const sm=document.createElement('summary'); sm.textContent='الحرف بالحركات والمدود، مع أمثلة من القرآن'; d.append(sm);
+  const d=document.createElement('div'); d.className='ltbl';
+  const sm=document.createElement('b'); sm.textContent='الحرف بالحركات والمدود، مع أمثلة من القرآن'; d.append(sm);
   const g=document.createElement('div'); g.className='ltg'; d.append(g);
   T.c.forEach((col,i)=>{ const c=document.createElement('div'); c.className='ltc';
     col.forEach((txt,j)=>{ if(txt==='—'){ const n=document.createElement('span'); n.className='na'; n.textContent='—'; c.append(n); return; }
