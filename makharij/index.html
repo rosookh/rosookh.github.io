@@ -280,7 +280,6 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     <div class="book" id="pBook"></div>
     <div class="try" id="pTry"></div>
     <div class="sound" id="pSound"></div>
-    <a class="vid" id="pShaher" target="_blank" rel="noopener"></a>
     <a class="vid" id="pVid" target="_blank" rel="noopener"></a>
     <div class="note" id="pNote"></div>
   </aside>
@@ -478,9 +477,6 @@ GROUPS.forEach(([title,c,ks])=>{
 });
 let key='ر', vowel='fath', lam='thin', view='book';
 // الشيخ شاهر السيدي: «التدريب على نطق حرف … مع الأمثلة (رياضة اللسان)», one short video per letter
-const SHAHER={'ء':'rsZGb89TZKQ','هـ':'kuZX_vENVDY','ع':'jZK-Vs6Bdi0','ح':'y3RI6iwrTHk','غ':'uNEKgK79WRI','خ':'zH4Ocwxp3ZY','ق':'i1jzAj_ptKU','ك':'9Ly54PeyQ8E',
- 'ج':'qgnb92t6JHg','ش':'gx_EmeTaWwc','ي':'XLeeXAZCf-M','ض':'fZNbF41rQic','ل':'ke3NLRrIxt0','ن':'IHIBLO1hWGI','ر':'dGi19vjCSNI','ط':'vEN9wvOtc1g','د':'0PpYN0ZQyrg','ت':'_e5i9Zv2w8Q',
- 'ظ':'4VfYFwJnbFc','ذ':'hk4VssZMhi8','ث':'uyhBoAOwgE0','ص':'mbnmQaZ-wzA','ز':'YXItxxmoc64','س':'J9AY6OcKJao','ف':'0l5CY_kn9O0','ب':'FBpuxN_rUF0','م':'Nmp3-3_jL6Q','و':'_Rfx-hnwL_I'};
 // picture for each letter
 const BK={'ا':['m01','الألف المدّية'],'ي المدّية':['m02','الياء المدّية'],'و المدّية':['m03','الواو المدّية'],'ء':['m04','الهمزة والهاء'],'هـ':['m04','الهمزة والهاء'],
  'ع':['m05','العين'],'ح':['m06','الحاء'],'غ':['m07','الغين'],'خ':['m08','الخاء'],'ق':['m09','القاف'],'ك':['m10','الكاف'],
@@ -537,9 +533,6 @@ function pick(k,opts={}){
   const va=$('pVid'), mmss=t=>ar(Math.floor(t/60))+':'+ar(String(t%60).padStart(2,'0'));
   if(SW){ va.href='https://www.youtube.com/watch?v='+SW[1]+(SW[2]?'&t='+SW[2]+'s':''); va.textContent='▶ شرح د. أيمن سويد لهذا المخرج (التجويد المصوّر، الحلقة '+SW[0]+(SW[2]?'، يبدأ من الدقيقة '+mmss(SW[2]):'')+')'; }
   else { va.href='https://www.youtube.com/watch?v=aR7NHefeFBo'; va.textContent='▶ شرح د. أيمن سويد: مخرج الخيشوم'; }
-  const sh=$('pShaher'), sid=SHAHER[k];
-  if(sid){ sh.href='https://www.youtube.com/watch?v='+sid; sh.textContent='▶ تدريب نطق الحرف مع الأمثلة بصوت الشيخ شاهر السيدي (رياضة اللسان، نصف دقيقة)'; }
-  else { sh.href='https://www.youtube.com/watch?v=cJdmkmPO_eA'; sh.textContent='▶ رياضة اللسان: التدريب على نطق حروف الهجاء كاملة بصوت الشيخ شاهر السيدي (١٥ دقيقة)'; }
   // highlight
   const hit=$('hit');
   hit.setAttribute('opacity','0'); $('band').setAttribute('opacity','0');
