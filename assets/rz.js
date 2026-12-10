@@ -388,6 +388,13 @@
     n.innerHTML = items.map(([k, href, t]) => `<a href="${base}${href}"${k === cur ? ' aria-current="page"' : ''}><span>${ICONS[k]}</span>${t}</a>`).join('');
     document.body.append(n);
   }
+  /* the ← back icon goes back in history when it leads to the page we came from, so «back» on the home page shows the closing du'a and then leaves the app instead of reopening the last game (feedback 6/12) */
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[aria-label="رجوع"][href]'); if(!a || e.defaultPrevented || e.ctrlKey || e.metaKey) return;
+    const h = a.getAttribute('href'); if(!h || h[0] === '#' || history.length < 2 || !document.referrer) return;
+    try{ const to = new URL(a.href), from = new URL(document.referrer);
+      if(from.origin === location.origin && from.origin + from.pathname === to.origin + to.pathname){ e.preventDefault(); history.back(); } }catch(x){}
+  });
   document.addEventListener('DOMContentLoaded', () => {
     const cur = document.body.dataset.nav;
     if(cur) nav(cur);

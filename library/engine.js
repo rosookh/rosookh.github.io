@@ -78,8 +78,8 @@ const isOrderQ = q => /الترتيب الصحيح/.test(q.q) && q.a.split('، '
 const shortQ = q => q.a.length <= 34 && q.q.length <= 95 && !isOrderQ(q);
 const base = q => ({ ch: q.ch, les: q.les, src: q.id });
 function toQ(q){ return { ...base(q), type:'mcq', q:q.q, big:q.big, ctx:q.ctx, d:q.d, opts:shuffle([q.a, ...q.w]), ans:q.a, e:q.e || '' }; }
-/* «صح أم خطأ» only from plain questions: never from negated or «which of these» questions (batch 7, note 13) */
-const tfOK = q => q.a.length <= 70 && !/(^|[\s«(])(ليس|ليست|لا|ما عدا|عدا|إلا|إلّا|غير|خلا|سوى)(?=[\s،؟»)]|$)/.test(q.q) && !/^\s*(أيّ?|ايّ?)\s/.test(q.q) && !/(أيّ? مما|أيّ? العبارات|أيّ? الفروق|على الترتيب|الخطأ|خطأ)/.test(q.q);
+/* «صح أم خطأ» only from plain questions: never from negated or «which of these» questions (batch 7, note 13), «في/من أي…» anywhere, or «ما الـ… الذي/التي» (feedback 6/12) */
+const tfOK = q => q.a.length <= 70 && !/(^|[\s«(])(ليس|ليست|لا|ما عدا|عدا|إلا|إلّا|غير|خلا|سوى)(?=[\s،؟»)]|$)/.test(q.q) && !/(^|\s)(أيّ?|ايّ?)\s/.test(q.q) && !/^\s*ما ال\S+ (الذي|التي|اللذان|اللتان)/.test(q.q) && !/(أيّ? مما|أيّ? العبارات|أيّ? الفروق|على الترتيب|الخطأ|خطأ)/.test(q.q);
 function toTF(q){ const right = RAND() < .5; const prop = right ? q.a : q.w[rnd(q.w.length)];
   return { ...base(q), type:'tf', q:q.q, big:q.big, ctx:q.ctx, d:q.d, prop, right, ans:q.a, opts:shuffle([q.a, ...q.w]), e:q.e || '' }; }
 function toOrder(q){ const items = q.a.split('، ').map(s => s.replace(/^ثم\s+/, '').trim());
