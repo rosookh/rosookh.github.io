@@ -600,7 +600,7 @@ function renderSound(k,auto){
   const tch=document.createElement('span');tch.className='src';tch.textContent='الصوت للتوضيح، وضبط النطق يكون بالتلقّي من معلم متقن.';
   const src=document.createElement('span');src.className='src';src.textContent='إذا لم يظهر الصوت على الآيفون، تأكد أن زر الصامت مطفأ.';
   const er=document.createElement('span');er.className='src';er.id='sndErr';er.hidden=true;er.textContent='تعذّر تشغيل الصوت. جرّب متصفحًا آخر.';
-  box.append(b1); if(b2){ const cap=document.createElement('span'); cap.className='src'; cap.textContent='درس الحرف مع الحركات والأمثلة (فيديو قصير):'; box.append(cap,b2); } if(a.saidi){ const cr=document.createElement('span'); cr.className='src'; cr.textContent='بصوت الشيخ شاهر السيدي، بإذنه.'; box.append(cr); } box.append(tch,src,er);
+  box.append(b1); if(b2){ const cap=document.createElement('span'); cap.className='src'; cap.textContent='درس الحرف مع الحركات والأمثلة (فيديو قصير):'; box.append(cap,b2); } if(a.saidi){ const cr=document.createElement('span'); cr.className='src'; cr.textContent='بصوت فضيلة الشيخ شاهر السيدي، وبإذنه بالنشر.'; box.append(cr); } box.append(tch,src,er);
   if(auto&&autoSound&&!tourT) setTimeout(()=>{ if(key===k) play(a.clip,b1); }, reduce?0:960);
 }
 
