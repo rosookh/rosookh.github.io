@@ -1236,14 +1236,14 @@ function glossSheet(term){
     el('div', { class:'rz-between' }, el('a', { class:'rz-link', href:'#/glossary', on:{ click:close } }, 'كل المصطلحات'), el('a', { class:'rz-link', href:'#/cards', on:{ click:close } }, 'احفظها بالبطاقات ←')),
     el('button', { type:'button', class:'rz-btn pri block', on:{ click:close } }, 'تمام')); sayVerses(box); });
 }
-/* a quick question inside the lesson, after the third card */
+/* a quick question at the end of the lesson, so it only asks about what was explained */
 function quickQ(key){
   const [id, li] = key.split(':'), t = LESSONS[id].t, qs = BANK[id].questions.filter((q, i) => t[i] === +li && !q.ctx && q.a.length < 80);
   return qs.length ? qs[Math.floor(Math.random() * qs.length)] : null;
 }
 function lessonCards(key){
   const cards = LT[key].slice();
-  if(cards.length >= 4){ const q = quickQ(key); if(q) cards.splice(3, 0, { quick:q, g:'سؤال سريع', h:'هل فهمت؟' }); }
+  if(cards.length >= 4){ const q = quickQ(key); if(q) cards.push({ quick:q, g:'سؤال سريع', h:'هل فهمت؟' }); }
   return cards;
 }
 const LCARDS = {};
