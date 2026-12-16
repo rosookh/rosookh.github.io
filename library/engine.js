@@ -658,7 +658,7 @@ function audioBtnN(s, a){
 function audioBtn(ref){ const r = refNum(ref); return r && navigator.onLine ? audioBtnN(r[0], r[1]) : ''; }
 /* every verse in the lesson cards, glossary and summaries can be tapped to hear its ayah (VREF in lessons.js) */
 const VR = (typeof VREF !== 'undefined') ? VREF : {};
-function verseRef(t){ return VR[String(t || '').replace(/^\s*﴿|﴾\s*$/g, '').trim()]; }
+function verseRef(t){ return VR[String(t || '').replace(/\[\[|\]\]/g, '').replace(/^\s*﴿|﴾\s*$/g, '').trim()]; }
 function sayVerses(root){
   root.querySelectorAll('.lq, .lqq').forEach(sp => { const r = verseRef(sp.textContent); if(!r || sp.closest('button')) return;
     sp.classList.add('lsay'); sp.setAttribute('role', 'button'); sp.setAttribute('tabindex', '0'); sp.title = 'اضغط لتسمع الآية';
@@ -1125,9 +1125,9 @@ function lessonQuiz(key, push){
 const LT = (typeof LTEXT !== 'undefined') ? LTEXT : {};
 const LREVIEW = true; // «قيد المراجعة» note on each lesson's first card: set false after the teachers' review
 function hasCards(key){ return !!(LT[key] && LT[key].length); }
-function mk(t){ // tiny markup: **bold**, ==wine==, ++green++, ﴿…﴾ in the Quran font
+function mk(t){ // tiny markup: **bold**, ==wine==, ++green++, ﴿…﴾ in the Quran font, [[…]] inside ﴿…﴾ = the letter the rule is about (red, underlined)
   const esc = String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  return esc.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/==(.+?)==/g, '<b class="lw">$1</b>').replace(/\+\+(.+?)\+\+/g, '<b class="lg">$1</b>').replace(/﴿([^﴾]+)﴾/g, '<span class="lq">﴿$1﴾</span>').replace(/\n/g, '<br>');
+  return esc.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/==(.+?)==/g, '<b class="lw">$1</b>').replace(/\+\+(.+?)\+\+/g, '<b class="lg">$1</b>').replace(/﴿([^﴾]+)﴾/g, (m, v) => '<span class="lq">﴿' + v.replace(/\[\[(.+?)\]\]/g, '<span class="lhx">$1</span>') + '﴾</span>').replace(/\n/g, '<br>');
 }
 const GL = (typeof GLOSS !== 'undefined') ? GLOSS : {}, SUMS = (typeof LSUM !== 'undefined') ? LSUM : {};
 const GL_TERMS = Object.keys(GL).sort((x, y) => y.length - x.length);
@@ -1185,6 +1185,34 @@ function sndBtns(cap){
       LSA.play().catch(() => b.classList.remove('on')); });
     return b; }));
 }
+/* makharij pictures: one big at a time, with arrows, swipe on the picture, and a button per letter */
+function galBlock(items){
+  let i = 0;
+  const media = el('div', { class:'lgal-m' }), cap = el('div', { class:'lgal-c' }), snd = el('div', {}), count = el('div', { class:'rz-meta lgal-n' });
+  const chips = el('div', { class:'lgal-t' }, items.map(([, c], j) => el('button', { type:'button', on:{ click:() => show(j) } }, c)));
+  const arrow = (d, t, lab) => el('button', { type:'button', class:'lgal-a', 'aria-label':lab, on:{ click:() => show(i + d) } }, t);
+  function show(j){ i = (j + items.length) % items.length; const [id, c] = items[i];
+    media.innerHTML = ''; media.append(makhMedia(id, c)); cap.textContent = c; snd.innerHTML = ''; const sb = sndBtns(c); if(sb) snd.append(sb);
+    count.textContent = AR(i + 1) + ' من ' + AR(items.length);
+    [...chips.children].forEach((b, k) => b.classList.toggle('on', k === i)); }
+  // swiping on the picture changes the picture (like the lesson pages: finger to the right = next), not the page
+  let x0 = null, y0 = 0;
+  media.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive:true });
+  media.addEventListener('touchend', e => { if(x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if(Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) show(i + (dx > 0 ? 1 : -1)); }, { passive:true });
+  show(0);
+  const one = items.length < 2;
+  return el('div', { class:'lgal' }, el('div', { class:'lgal-row' }, one ? '' : arrow(-1, '→', 'السابق'), media, one ? '' : arrow(1, '←', 'التالي')), cap, one ? '' : count, snd, one ? '' : chips);
+}
+/* labelled diagram in a lesson: tap a part's name and it lights up in the drawing */
+function dgxBlock(key, only){
+  if(typeof RZ_DIAG === 'undefined' || !RZ_DIAG[key]) return '';
+  const names = (only || Object.keys(RZ_DIAG[key].parts)).filter(n => RZ_DIAG[key].parts[n]);
+  const fig = el('div', { class:'ldgx-f' }, dgSvg(key)), lab = el('div', { class:'ldgx-l' }, 'اضغط على اسم الجزء ليضيء في الرسمة');
+  const btns = names.map(n => el('button', { type:'button', on:{ click:() => { fig.innerHTML = ''; fig.append(dgSvg(key, { glow:n })); lab.innerHTML = '';
+    lab.append(el('b', {}, n)); btns.forEach(b => b.classList.toggle('on', b.textContent === n)); } } }, n));
+  return el('div', { class:'ldgx' }, fig, lab, el('div', { class:'ldgx-b' }, btns));
+}
 function imgBlock(id, cap){
   const box = el('div', { class:'limg' });
   box.append(makhMedia(id, cap), cap ? el('div', { class:'cap' }, cap) : '', sndBtns(cap));
@@ -1195,7 +1223,7 @@ function cardBlock(b){
   if(b.q){ const vr = !b.r && verseRef(b.q); return el('div', { class:'lex' }, el('div', {}, el('span', { class:'lqq', html:mk(b.q) }), b.n ? el('small', {}, b.n) : ''), b.r ? audioBtn(b.r) : vr && navigator.onLine ? audioBtnN(vr[0], vr[1]) : ''); }
   if(b.big) return el('div', { class:'lbig', html:mk(b.big) });
   if(b.box) return el('div', { class:'lbox', html:mk(b.box) });
-  if(b.ol || b.ul) return el(b.ol ? 'ol' : 'ul', { class:'lol' }, (b.ol || b.ul).map(x => el('li', { html:mk(x) })));
+  if(b.ol || b.ul) return el(b.ol ? 'ol' : 'ul', Object.assign({ class:'lol' }, b.start > 1 ? { start:b.start } : {}), (b.ol || b.ul).map(x => el('li', { html:mk(x) })));
   if(b.warn) return el('div', {}, b.warn.map(x => el('div', { class:'lwarn' }, el('span', { class:'w' }, '✕'), el('p', { html:mk(x) }))));
   if(b.poem) return el('div', { class:'lpoem' }, b.poem.map(v => el('div', { class:'lv' }, v.map(h => el('span', {}, h)))));
   if(b.tip) return el('div', { class:'lwarn' }, el('span', { class:'w t' }, '!'), el('p', { html:mk(b.tip) }));
@@ -1204,7 +1232,8 @@ function cardBlock(b){
   if(b.map) return mapBlock(b.map);
   if(b.mn) return mnBlock(b.mn);
   if(b.img) return imgBlock(b.img, b.cap);
-  if(b.imgs) return el('div', { class:'limgs' }, b.imgs.map(([id, cap]) => el('figure', {}, makhMedia(id, cap), el('figcaption', {}, cap), sndBtns(cap))));
+  if(b.imgs) return galBlock(b.imgs);
+  if(b.dgx) return dgxBlock(b.dgx, b.only);
   return '';
 }
 /* card type: colour and icon on the tag */
@@ -1282,6 +1311,10 @@ function pageCards(key, room){
       b.tbl.slice(1).forEach(r => { if(rows.length && tall(Object.assign({}, c, { b:[{ tbl:[b.tbl[0]].concat(rows, [r]) }] })) > room){ blocks.push({ tbl:[b.tbl[0]].concat(rows) }); rows = [r]; } else rows.push(r); });
       if(rows.length) blocks.push({ tbl:[b.tbl[0]].concat(rows) });
     });
+    // a list (warn / ol / ul) too tall for one page is cut by items, so the text before it is not left alone on a page
+    blocks.splice(0, blocks.length, ...blocks.flatMap(b => { const k = ['warn', 'ol', 'ul'].find(x => b && b[x] && b[x].length > 1);
+      if(!k || tall(Object.assign({}, c, { b:[b] })) <= room) return [b];
+      return b[k].map((it, j) => ({ [k]:[it], start:k === 'ol' ? j + 1 : undefined })); }));
     blocks.forEach(b => { if(cur.length && tall(Object.assign({}, c, { b:cur.concat([b]) })) > room){ parts.push(cur); cur = [b]; } else cur.push(b); });
     if(cur.length) parts.push(cur);
     parts.forEach((b, i) => out.push(Object.assign({}, c, { b, part:i + 1, parts:parts.length })));
@@ -1333,7 +1366,7 @@ function learn(key, k = 0, dir = 0){
     else { oldClone.classList.add('turn-away'); stage.append(oldClone); card.classList.add('turn-back'); setTimeout(() => { oldClone.remove(); card.classList.remove('turn-back'); }, 600); } }
   // swipe like turning a page of an Arabic book: finger moves right = next, left = previous
   let x0 = null, y0 = 0;
-  stage.addEventListener('touchstart', e => { const t = e.target.closest('.limgs, .ltblw, .lmap, table, video, input');
+  stage.addEventListener('touchstart', e => { if(e.target.closest('.lgal, .ldgx')){ x0 = null; return; } const t = e.target.closest('.limgs, .ltblw, .lmap, table, input');
     x0 = t && t.scrollWidth > t.clientWidth + 4 ? null : e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive:true });
   stage.addEventListener('touchend', e => { if(x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
     if(Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return;
