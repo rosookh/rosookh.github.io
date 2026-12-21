@@ -221,7 +221,7 @@
   function hit(b){
     if(b.dead) return; b.dead = true; const c = center(b), ok = b.w[0] === target();
     if(ok){
-      G.score += 10; G.hits++; $('sc').textContent = '⭐ ' + AR(G.score); G.got++; if(G.got >= NEED) setTimeout(() => { if(G && !G.over) setMission(G.mi + 1); }, 350); else pill();
+      G.score += 10; G.hits++; $('sc').textContent = '⭐ ' + AR(G.score); G.got++; if(G.got >= NEED){ if(G.got === NEED){ const mi = G.mi; setTimeout(() => { if(G && !G.over && G.mi === mi) setMission(mi + 1); }, 350); } } else pill();
       for(let i = 0; i < 10; i++){ const p = document.createElement('i'); p.className = 'feather'; const a = Math.random() * 6.28, d = 30 + Math.random() * 50;
         p.style.cssText = `left:${c.x}px;top:${c.y}px;background:${i % 2 ? '#FFFDF8' : b.el.style.getPropertyValue('--c')};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d + 25}px;--r:${Math.random() * 360}deg`; G.f.append(p); setTimeout(() => p.remove(), 950); }
       const wn = document.createElement('div'); wn.className = 'won q ok'; wn.style.left = Math.max(70, Math.min(G.f.clientWidth - 70, c.x)) + 'px'; wn.style.top = (c.y - 10) + 'px';

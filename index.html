@@ -58,6 +58,7 @@
 .blk{border-width:3px;position:relative}
 .blk[aria-expanded=true]{box-shadow:0 6px 0 -2px currentColor}
 .blk[aria-expanded=true]::before{content:"✓";position:absolute;top:10px;left:10px;width:24px;height:24px;border-radius:12px;background:var(--primary);color:var(--primary-ink);font-size:14px;display:flex;align-items:center;justify-content:center;line-height:24px}
+.blk[aria-expanded=true] h2{padding-inline-end:28px}
 .blk.chal[aria-expanded=true]::before{background:var(--gold-mark);color:#fff}
 .blk[aria-expanded=false]::after{content:"اضغط لتفتح ‹";font-size:12.5px;font-weight:700;background:var(--gold-card);border-radius:10px;padding:4px 8px;align-self:flex-start}
 .blk.study[aria-expanded=false]::after{background:rgba(255,255,255,.7)}

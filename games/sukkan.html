@@ -70,7 +70,8 @@
   const app = $('app'); const BEST = 'rz-sukkan-best';
   let lvl = RZ.ls.get('rz-sukkan-lvl', 'all'), st = null, timer = null;
   /* a friend's challenge: ?ch=<level>.<ms>.<errors>&n=<name>; every mistake counts as 10 seconds */
-  const LVN = k => k === 'all' ? 'العمارة كاملة' : 'طابق ' + ((F.find(f => String(f.n) === k) || {}).t || '');
+  const FL = t => t === 'الشفتان' ? 'الشفتين' : t; // «طابق الشفتين» (genitive)
+  const LVN = k => k === 'all' ? 'العمارة كاملة' : 'طابق ' + FL((F.find(f => String(f.n) === k) || {}).t || '');
   const PEN = 10000, score = (t, e) => t + e * PEN;
   let CH = null; (() => { const c = RZ.challengeIn(); if(!c) return; const [k, t, e] = c.c.split('.');
     if((k === 'all' || F.some(f => String(f.n) === k)) && +t > 0 && +e >= 0) { CH = { k, t:+t, e:+e, n:c.n }; lvl = k; } })();
@@ -93,7 +94,7 @@
       cb.innerHTML = '🏁 <b>تحدٍّ من ' + CH.n + '</b>: أرجع سكان ' + LVN(CH.k) + ' أسرع من ' + fmt(CH.t) + (CH.e === 1 ? ' مع خطأ واحد' : CH.e === 2 ? ' مع خطأين' : CH.e ? ' مع ' + AR(CH.e) + ' أخطاء' : ' بلا أخطاء') + '. كل خطأ يُحسب ١٠ ثوانٍ.';
       cb.querySelector('b').textContent = 'تحدٍّ من ' + CH.n; app.append(cb); }
     const lv = document.createElement('div'); lv.className = 'lvls';
-    [['all', 'العمارة كاملة'], ...F.slice().reverse().map(f => [String(f.n), 'طابق ' + f.t])].forEach(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'rz-chip'; b.textContent = t; b.setAttribute('aria-pressed', String(k === lvl)); b.onclick = () => { lvl = k; RZ.ls.set('rz-sukkan-lvl', k); start(); }; lv.append(b); });
+    [['all', 'العمارة كاملة'], ...F.slice().reverse().map(f => [String(f.n), 'طابق ' + FL(f.t)])].forEach(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'rz-chip'; b.textContent = t; b.setAttribute('aria-pressed', String(k === lvl)); b.onclick = () => { lvl = k; RZ.ls.set('rz-sukkan-lvl', k); start(); }; lv.append(b); });
     app.append(lv);
     const bar = document.createElement('div'); bar.className = 'bar';
     const best = RZ.ls.get(BEST, {})[lvl];
@@ -118,7 +119,7 @@
     app.style.paddingBottom = 'calc(var(--nav-h) + ' + (tray.offsetHeight + 24) + 'px)';
     if(!st.left.length) finish();
     else if(st.sel == null) $('msg').textContent = 'بقي ' + AR(st.left.length) + ' من السكان خارج العمارة.';
-    else { const x = st.left[st.sel]; $('msg').textContent = 'أين بيت هذا الحرف؟' + ((st.miss[x.r] || 0) >= 2 ? ' تلميح: في طابق ' + x.f + '.' : ''); }
+    else { const x = st.left[st.sel]; $('msg').textContent = 'أين بيت هذا الحرف؟' + ((st.miss[x.r] || 0) >= 2 ? ' تلميح: في طابق ' + FL(x.f) + '.' : ''); }
   }
   function drop(hid, btn){
     if(st.sel == null){ $('msg').textContent = 'اختر حرفًا من الأسفل أولًا.'; return; }

@@ -595,6 +595,7 @@ function start(T){
   const make = () => T.make();
   const qs = T.seed != null ? withSeed(T.seed, make) : make();
   if(!qs.length){ app.innerHTML = ''; app.append(topBar(T.title, T.back || '#/'), el('div', { class:'rz-card rz-empty' }, 'لا توجد أسئلة كافية لهذا الاختيار. جرّب مستوى صعوبة آخر أو أضف دروسًا.')); return; }
+  if(T.want && qs.length < T.want) setTimeout(() => RZ.toast('المتاح في هذا المستوى ' + plural(qs.length, RZ.Q_FORMS) + ' فقط'), 400);
   S = { T, qs, t0:Date.now(), i:0, score:0, right:0, streak:0, best:0, res:[], nbOut:0, xp:0, weak:[], hearts: T.hearts ? 3 : null };
   saveResume();
   if(T.replace){ history.replaceState(null, '', '#/quiz'); route(); } else go('#/quiz');
@@ -894,7 +895,7 @@ function builder(){
   const goBtn = el('button', { type:'button', class:'rz-btn pri block' }, 'ابدأ الاختبار');
   const refresh = () => { CUS.sel = [...sel]; csave(); const { pool, spec } = poolFor(CUS.sel); const n = pool.length + spec.length; count.textContent = n ? `${plural(n, RZ.Q_FORMS)} في الدروس المختارة` : 'اختر درسًا واحدًا على الأقل'; goBtn.disabled = pool.length < 4; };
   goBtn.addEventListener('click', () => { const L = LV.find(x => x.k === CUS.lvl) || LV[0]; const keys = CUS.sel.slice();
-    start({ id:'custom', kind:'custom', title:'اختباري · ' + L.t, lvl:CUS.lvl, keys, hearts:PREF.hearts, seed:1 + Math.floor(Math.random() * 1e9), make:() => { const { pool, spec } = poolFor(keys); return buildN(pool, spec, CUS.n, CUS.lvl); } }); });
+    start({ id:'custom', kind:'custom', title:'اختباري · ' + L.t, lvl:CUS.lvl, keys, want:CUS.n, hearts:PREF.hearts, seed:1 + Math.floor(Math.random() * 1e9), make:() => { const { pool, spec } = poolFor(keys); return buildN(pool, spec, CUS.n, CUS.lvl); } }); });
   app.append(topBar('صمّم اختبارك'),
     el('section', { class:'rz-card' }, el('span', { class:'rz-meta' }, '١ · الدروس'), lessonPicker(sel, refresh)),
     el('section', { class:'rz-card' }, el('span', { class:'rz-meta' }, '٢ · مستوى الصعوبة'), ...lvChips(CUS.lvl, k => { CUS.lvl = k; csave(); })),
@@ -921,7 +922,7 @@ function duel(){
   const nameIn = el('input', { class:'rz-input', type:'text', maxlength:'30', placeholder:'اسمك يظهر لصديقك (اختياري)', value:RZ.settings().name || '', 'aria-label':'اسمك' });
   nameIn.addEventListener('change', () => RZ.setSettings({ name:nameIn.value.trim().slice(0, 30) }));
   goBtn.addEventListener('click', () => { const keys = keysOf(), L = LV.find(x => x.k === D.lvl) || LV[0]; RZ.setSettings({ name:nameIn.value.trim().slice(0, 30) });
-    start({ id:'duel', kind:'duel', title:'تحدٍّ · ' + L.t, lvl:D.lvl, keys, back:'#/duel', seed:1 + Math.floor(Math.random() * 1e9), make:() => { const { pool, spec } = poolFor(keys); return buildN(pool, spec, D.n, D.lvl); } }); });
+    start({ id:'duel', kind:'duel', title:'تحدٍّ · ' + L.t, lvl:D.lvl, keys, want:D.n, back:'#/duel', seed:1 + Math.floor(Math.random() * 1e9), make:() => { const { pool, spec } = poolFor(keys); return buildN(pool, spec, D.n, D.lvl); } }); });
   app.append(topBar('تحدَّ صديقًا', '../'),
     el('p', { class:'rz-meta', style:'margin:0' }, 'اختر الأسئلة، والعبها أنت أولًا، ثم أرسلها لصديقك مع نتيجتك: هل يتفوّق عليك؟'),
     el('section', { class:'rz-card' }, el('span', { class:'rz-meta' }, '١ · الأبواب'), chips),
@@ -1063,7 +1064,7 @@ function sharedIntro(arg){
       el('b', { style:'font-size:22px' }, name || 'اختبار تجويد'),
       el('div', { class:'rz-wrap' }, el('span', { class:'rz-badge plain' }, plural((keys.length ? n : 0) + cq.length, ['سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالًا'])), el('span', { class:'rz-badge' }, L.t), el('span', { class:'rz-badge plain' }, plural(keys.length, ['درس واحد', 'درسان', 'دروس', 'درسًا']))),
       el('span', { class:'rz-meta' }, 'الأبواب: ' + chs.join('، ')),
-      el('button', { type:'button', class:'rz-btn pri block', on:{ click:() => start({ id:'shared', kind:'shared', title:name || 'اختبار مشترك', lvl, seed, vs, vp, vt, by, cfg:{ sel:keys, n, lvl, seed, name, cq }, make:() => sharedQs(keys, n, lvl, cq) }) } }, 'ابدأ')));
+      el('button', { type:'button', class:'rz-btn pri block', on:{ click:() => start({ id:'shared', kind:'shared', title:name || 'اختبار مشترك', lvl, seed, want:keys.length ? n + cqQ(cq || []).length : 0, vs, vp, vt, by, cfg:{ sel:keys, n, lvl, seed, name, cq }, make:() => sharedQs(keys, n, lvl, cq) }) } }, 'ابدأ')));
 }
 
 /* ---------- دفتر أخطائي ---------- */
@@ -1759,7 +1760,7 @@ function finish(ok, sel, timeout){
   S.ui.bar.classList.add(ok ? 'ok' : 'no');
   const links = el('div', { class:'rz-between' }, reportBtn);
   if(canShareQ(q)) links.prepend(el('button', { type:'button', class:'rz-link small', on:{ click:() => shareQ(q) } }, 'شارك السؤال'));
-  inner.append(el('div', { class:'t' }, ok ? 'أحسنت، إجابة صحيحة' + (gain ? ' · +' + AR(gain) : '') : timeout ? 'انتهى الوقت' : showAns ? 'الإجابة الصحيحة: ' + q.ans : 'إجابة غير صحيحة'),
+  inner.append(el('div', { class:'t' }, ok ? 'أحسنت، إجابة صحيحة' + (gain ? ' · +' + AR(gain) : '') : timeout ? 'انتهى الوقت' : showAns ? 'الإجابة الصحيحة: ' + (q.type === 'imgpick' ? 'الرسمة المحدّدة بالأخضر' : q.ans) : 'إجابة غير صحيحة'),
     q.e ? el('div', { class:'fbe' }, q.e) : '',
     !ok && q.les && LES_NAME[q.les] ? el('div', { class:'rz-meta' }, 'الدرس: ' + LES_NAME[q.les] + '، ستجده في آخر الاختبار لتتدرّب عليه') : '',
     !ok && q.les && hasCards(q.les) ? el('button', { type:'button', class:'rz-btn block', on:{ click:() => reviewSheet(q) } }, '📖 راجع الشرح') : '',
@@ -1849,7 +1850,7 @@ function end(){
     wrong.forEach(x => { const q = x.q;
       const title = q.type === 'match' ? 'توصيل' : q.type === 'sort' ? q.q : (q.q + (q.big ? ` ${q.big}` : '') + (q.v ? ` ﴿${q.v.join(' ')}﴾` : ''));
       rv.append(el('div', { class:'it' }, el('div', { style:'font-weight:600' }, el('span', { class:'rz-badge plain', style:'margin-inline-end:6px' }, KIND[q.type]), title),
-        el('div', {}, x.sel ? el('s', {}, x.sel) : '', x.sel ? ' ' : '', el('b', {}, '← ' + q.ans)), q.e ? el('div', { class:'rz-meta' }, q.e) : '')); });
+        el('div', {}, x.sel && q.type !== 'imgpick' ? el('s', {}, x.sel) : '', x.sel && q.type !== 'imgpick' ? ' ' : '', el('b', {}, '← ' + (q.type === 'imgpick' ? 'رسمة ' + q.ansT : q.ans))), q.e ? el('div', { class:'rz-meta' }, q.e) : '')); });
     app.append(rv); }
   S = null;
   history.replaceState(null, '', location.pathname + location.search + (['shared', 'single'].includes(T.kind) ? '#/' : location.hash.replace('#/quiz', '#/done')));

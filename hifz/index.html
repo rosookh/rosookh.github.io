@@ -109,6 +109,7 @@ select{font:inherit;color:var(--ink);background:var(--page);border:1px solid var
 .hv.r{background:var(--bad-soft,#f9e1de);border:1px solid var(--bad);color:var(--bad,#B4443A)}
 /* mushaf page */
 .mbox{display:flex;flex-direction:column;gap:14px;align-items:center}
+.mpage.mload{position:relative;min-height:160px}.mpage.mload>*{visibility:hidden}.mpage.mload::after{content:'جاري تحميل صفحة المصحف…';position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;padding-top:48px;color:#7a705a;font-family:var(--f-ui,inherit);font-size:15px}
 .mpage{width:100%;max-width:560px;background:#FBF7EC;color:#1d1a14;border:1px solid #d9cfb4;border-radius:6px;box-shadow:inset 0 0 0 5px #FBF7EC,inset 0 0 0 6px #cdbf98;padding:18px 16px 8px;direction:rtl;--mfs:20px}
 :root[data-theme=dark] .mpage{background:#1f1d17;color:#efe8d6;border-color:#4a4434;box-shadow:inset 0 0 0 5px #1f1d17,inset 0 0 0 6px #5b533d}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mpage{background:#1f1d17;color:#efe8d6;border-color:#4a4434;box-shadow:inset 0 0 0 5px #1f1d17,inset 0 0 0 6px #5b533d}}
@@ -421,7 +422,7 @@ function fitLines(root){
 }
 // opt.st(s,v) -> 'show' | 'dim' | 'hid' | 'g' | 'r' ;  opt.tap(s,v) ; opt.only(lineWords) -> keep line?
 function mushafPage(P,p,opt){
-  const pg=$('div',{class:'mpage'}); let cur=0; const fp=pageFont(p); pageFont('b');
+  const pg=$('div',{class:'mpage mload'}); let cur=0; const fp=pageFont(p); pageFont('b');
   P[p].forEach(l=>{
     if(l[0]==='h'){ cur=l[1]; if(opt.only&&!opt.only(null,cur)) return;
       pg.append($('div',{class:'mh'+(opt.st(cur,0)==='dim'?' dim':'')},$('span',{},'سورة '+(D.surahs[cur]?S(cur).name:'')))); return; }
@@ -437,7 +438,10 @@ function mushafPage(P,p,opt){
     pg.append(ln);
   });
   pg.append($('div',{class:'mpn'},AR(p)));
-  Promise.all([fp,pageFont('b')]).then(()=>requestAnimationFrame(()=>fitLines(pg)));
+  /* the page stays hidden until its fonts are in: without them the glyph codes show as stray letters (test 20/12) */
+  Promise.all([fp,pageFont('b')]).then(([a,b])=>{ pg.classList.remove('mload');
+    if(!a||!b){ if(pg.parentNode&&pg.parentNode.querySelector('.mfail')){ pg.remove(); return; } pg.innerHTML=''; pg.append($('p',{class:'muted mfail',style:'text-align:center;padding:20px'},'تعذّر تحميل خط صفحة المصحف. تأكد من الاتصال بالإنترنت، ثم أعد فتح السورة.')); return; }
+    requestAnimationFrame(()=>fitLines(pg)); });
   return pg;
 }
 function mushafBox(build){ // renders asynchronously into a box; falls back if the page data can't load
@@ -671,6 +675,9 @@ function render(){
   if(QZ&&QZ.lv&&QZ.lv!==ST.lv)QZ=null;
   document.getElementById('levels').hidden=ST.tab==='rv'||ST.tab==='mis';
   ({mt:renderMt,ba:renderBA,sr:renderSR,quiz:renderQuiz,wr:renderWr,map:renderMap,mis:renderMis,rv:renderRv})[ST.tab](v);
+  /* the chosen tool tab is always in view in the strip (test 20/12) */
+  const tb=document.querySelector('.tabs'),on=tb&&tb.querySelector('.tab[aria-selected="true"]');
+  if(on){ const a=tb.getBoundingClientRect(),r=on.getBoundingClientRect(); tb.scrollBy({left:(r.left+r.width/2)-(a.left+a.width/2)}); }
 }
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{ST.tab=t.dataset.t;save();render()}));
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;render()}).catch(()=>{document.getElementById('view').innerHTML='<p class="muted">تعذّر تحميل البيانات. حدّث الصفحة.</p>'});
