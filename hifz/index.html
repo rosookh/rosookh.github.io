@@ -108,6 +108,8 @@ select{font:inherit;color:var(--ink);background:var(--page);border:1px solid var
 .hv.g{background:var(--good-soft);border:1px solid var(--good);color:var(--good-ink,#2E6B3F)}
 .hv.r{background:var(--bad-soft,#f9e1de);border:1px solid var(--bad);color:var(--bad,#B4443A)}
 /* mushaf page */
+.mpage.mph{min-height:calc(min(100vw - 40px,560px) * 1.5);display:flex;align-items:flex-end;justify-content:center}
+.sr-top{position:sticky;top:0;z-index:3;background:var(--page);padding:6px 0;display:flex;flex-direction:column;gap:6px}.sr-top .btn{min-height:38px;padding:6px 12px}
 .mbox{display:flex;flex-direction:column;gap:14px;align-items:center}
 .mpage.mload{position:relative;min-height:160px}.mpage.mload>*{visibility:hidden}.mpage.mload::after{content:'جاري تحميل صفحة المصحف…';position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;padding-top:48px;color:#7a705a;font-family:var(--f-ui,inherit);font-size:15px}
 .mpage{width:100%;max-width:560px;background:#FBF7EC;color:#1d1a14;border:1px solid #d9cfb4;border-radius:6px;box-shadow:inset 0 0 0 5px #FBF7EC,inset 0 0 0 6px #cdbf98;padding:18px 16px 8px;direction:rtl;--mfs:20px}
@@ -432,7 +434,7 @@ function mushafPage(P,p,opt){
     const ln=$('div',{class:'ml',style:`font-family:qp${p}`});
     ws.forEach(w=>{
       const [s,v,g,mk]=w, st=opt.st(s,v);
-      if(g){ const sp=$('span',{class:'w '+st},g); if(opt.tap&&st!=='dim'&&st!=='show') sp.addEventListener('click',()=>opt.tap(s,v)); ln.append(sp); }
+      if(g){ const sp=$('span',{class:'w '+st,'data-v':s+':'+v},g); if(opt.tap&&st!=='dim'&&st!=='show') sp.addEventListener('click',()=>opt.tap(s,v)); ln.append(sp); }
       if(mk) ln.append($('span',{class:'mk'+(st==='dim'?' dim':'')},mk));
     });
     pg.append(ln);
@@ -451,6 +453,14 @@ function mushafBox(build){ // renders asynchronously into a box; falls back if t
   return box;
 }
 addEventListener('resize',()=>document.querySelectorAll('.mbox').forEach(fitLines));
+// a tap changes only that verse's words in place: no full redraw, so the page keeps its scroll position (long surahs)
+function paintVerse(s,v,state){ document.querySelectorAll(`.ml .w[data-v="${s}:${v}"]`).forEach(e=>{ e.className='w '+(state||'hid'); }); }
+// long surahs: a page is drawn only when it comes near the screen
+function lazyPages(el,pages,make){
+  if(pages.length<=4||!('IntersectionObserver' in window)){ pages.forEach(p=>el.append(make(p))); return; }
+  const io=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; io.unobserve(e.target); const pg=make(+e.target.dataset.p); e.target.replaceWith(pg); }),{rootMargin:'900px 0px'});
+  pages.forEach(p=>{ const ph=$('div',{class:'mpage mph','data-p':p},$('div',{class:'mpn'},AR(p))); el.append(ph); io.observe(ph); });
+}
 
 /* ---------- ما قبلها وما بعدها: الآية ظاهرة، وما قبلها أو بعدها مخفي ---------- */
 let BA=null;
@@ -511,14 +521,16 @@ function renderBA(v){
       el.append(mushafPage(P,p,{
         only:(ws,cur)=>ws?ws.some(w=>inR(w[0],w[1])):(cur===q.n&&lo===1),
         st:(s,v)=>!inR(s,v)?'dim':v===q.a?'show':(q.st[v]||'hid'),
-        tap:(s,v)=>{ if(!q.hid.includes(v))return; const o=q.st[v]; const n2=o?(o==='g'?'r':'g'):'g'; q.st[v]=n2; setVerse(q.n,v,n2,!o); render(); }
+        tap:(s,v)=>{ if(!q.hid.includes(v))return; const o=q.st[v]; const n2=o?(o==='g'?'r':'g'):'g'; q.st[v]=n2; setVerse(q.n,v,n2,!o); paintVerse(q.n,v,n2); fbUpd(); }
       })); });
   }));
-  if(q.hid.every(k=>q.st[k])){
+  const fbBox=$('div',{});
+  const fbUpd=()=>{ fbBox.innerHTML=''; if(!q.hid.every(k=>q.st[k])) return;
     const allOk=q.hid.every(k=>q.st[k]==='g');
-    box.append($('div',{class:'fb'},allOk?'✓ أحسنت. إذا أخطأت في آية اضغطها لتصير حمراء.':'المواضع الحمراء صارت في «أخطاء الحفظ»، وتعود لك حتى تثبت.'),
+    fbBox.append($('div',{class:'fb'},allOk?'✓ أحسنت. إذا أخطأت في آية اضغطها لتصير حمراء.':'المواضع الحمراء صارت في «أخطاء الحفظ»، وتعود لك حتى تثبت.'),
       $('div',{class:'tools'},$('button',{class:'btn pri',on:{click:()=>{BA.i++;render()}}},BA.i+1<BA.qs.length?'التالي':'النتيجة'),$('button',{class:'btn',on:{click:()=>{BA=null;render()}}},'إنهاء')));
-  }
+  };
+  fbUpd(); box.append(fbBox);
   v.append(box);
 }
 
@@ -533,25 +545,26 @@ function renderSR(v){
     v.append(strip(n=>startSR(n),null));return;
   }
   const n=SR.n,L=S(n).ayat;
-  const g=Object.values(SR.st).filter(x=>x==='g').length, r=Object.values(SR.st).filter(x=>x==='r').length;
   const box=$('div',{class:'card qz'});
-  box.append($('div',{class:'tools',style:'justify-content:space-between'},$('button',{class:'btn',on:{click:()=>{SR=null;render()}}},'سورة أخرى'),
-    $('span',{class:'muted'},'✓ '+AR(g)+' · ✗ '+AR(r)+' · من '+AR(L))),
-    $('div',{class:'prog'},$('i',{style:`width:${g*100/L}%;background:var(--good)`})));
+  const cnt=$('span',{class:'muted'}), bar=$('i',{style:'background:var(--good)'}), tools=$('div',{class:'tools'});
+  const top=$('div',{class:'tools',style:'justify-content:space-between;flex-wrap:nowrap'},$('button',{class:'btn',on:{click:()=>{SR=null;render()}}},'سورة أخرى'),cnt);
+  const upd=()=>{ const g=Object.values(SR.st).filter(x=>x==='g').length, r=Object.values(SR.st).filter(x=>x==='r').length;
+    cnt.textContent='✓ '+AR(g)+' · ✗ '+AR(r)+' · من '+AR(L); bar.style.width=(g*100/L)+'%';
+    tools.innerHTML='';
+    if(r) tools.append($('button',{class:'btn pri',on:{click:()=>{for(const k in SR.st) if(SR.st[k]==='r'){ delete SR.st[k]; paintVerse(n,+k,null); } upd();}}},'أعد الآيات الحمراء ('+AR(r)+')'));
+    if(g===L) tools.append($('span',{class:'rv-done'},'✓ كل الآيات خضراء، بارك الله فيك'));
+    tools.append($('button',{class:'btn',on:{click:()=>{SR.st={};render();scrollTo(0,0)}}},'ابدأ من جديد'));
+  };
+  box.append($('div',{class:'sr-top'},top,$('div',{class:'prog'},bar),tools));
   box.append($('div',{class:'muted',style:'font-size:13.5px'},TAPHELP));
   box.append(mushafBox((P,el)=>{
-    surahPages(P,n).forEach(p=>el.append(mushafPage(P,p,{
+    lazyPages(el,surahPages(P,n),p=>mushafPage(P,p,{
       st:(s,v)=>s!==n?'dim':v===0?'show':(SR.st[v]||'hid'),
-      tap:(s,v)=>{ if(s!==n)return; const o=SR.st[v]; const s2=o?(o==='g'?'r':'g'):'g'; SR.st[v]=s2; setVerse(n,v,s2,!o);
-        if(Object.keys(SR.st).length===L&&Object.values(SR.st).every(x=>x==='g')&&window.RZ) RZ.toast('ما شاء الله، سمّعت سورة '+S(n).name+' كاملة');
-        render(); }
-    })));
+      tap:(s,v)=>{ if(s!==n)return; const o=SR.st[v]; const s2=o?(o==='g'?'r':'g'):'g'; SR.st[v]=s2; setVerse(n,v,s2,!o); paintVerse(n,v,s2); upd();
+        if(Object.keys(SR.st).length===L&&Object.values(SR.st).every(x=>x==='g')&&window.RZ) RZ.toast('ما شاء الله، سمّعت سورة '+S(n).name+' كاملة'); }
+    }));
   }));
-  const tools=$('div',{class:'tools'});
-  if(r) tools.append($('button',{class:'btn pri',on:{click:()=>{for(const k in SR.st) if(SR.st[k]==='r') delete SR.st[k]; render()}}},'أعد الآيات الحمراء ('+AR(r)+')'));
-  if(g===L) tools.append($('span',{class:'rv-done'},'✓ كل الآيات خضراء، بارك الله فيك'));
-  tools.append($('button',{class:'btn',on:{click:()=>{SR.st={};render();scrollTo(0,0)}}},'ابدأ من جديد'));
-  box.append(tools);
+  upd();
   v.append(box);
 }
 
