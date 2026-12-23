@@ -758,12 +758,14 @@ function shareQ(q){
     const txt = el('button', { type:'button', class:'rz-list-btn' }, el('span', { class:'rz-ic', html:icon('mail') }), el('span', { class:'grow' }, el('b', {}, 'رسالة'), el('span', { class:'rz-meta' }, 'السؤال والخيارات نصّاً، مع رابط يفتحه في التطبيق')));
     txt.addEventListener('click', async () => {
       const o = q.type === 'tf' ? ['صح', 'خطأ'] : qOpts(q);
-      const text = qText(q) + (q.type === 'tf' ? '\nالإجابة المقترحة: ' + q.prop : '') + '\n' + o.map((x, k) => 'أبجد'[k] + ') ' + x).join('\n') + '\n\nحلّه في تطبيق رسوخ:';
+      const pics = o.some(x => /\.(webp|png|jpe?g)$/i.test(String(x)));   // picture options: file names mean nothing in a message
+      const text = qText(q) + (q.type === 'tf' ? '\nالإجابة المقترحة: ' + q.prop : '') + '\n' + (pics ? 'الخيارات رسومات، افتح السؤال لتراها.' : o.map((x, k) => 'أبجد'[k] + ') ' + x).join('\n')) + '\n\nحلّه في تطبيق رسوخ:';
       const url = qLink(q);
       try{ if(navigator.share){ await navigator.share({ title:'سؤال تجويد', text, url }); close(); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
       try{ await navigator.clipboard.writeText(text + '\n' + url); msg.textContent = 'نُسخ النص والرابط.'; }catch(e){ msg.textContent = url; }
     });
-    box.append(img, txt, msg);
+    const picOpts = (q.type === 'tf' ? [] : qOpts(q)).some(x => /\.(webp|png|jpe?g)$/i.test(String(x)));
+    box.append(...(picOpts ? [txt, msg] : [img, txt, msg]));   // the image card would print the pictures' file names
   });
 }
 function singleQ(id){
