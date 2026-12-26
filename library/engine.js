@@ -338,12 +338,12 @@ function kwGrade(answer, model, max){
 }
 
 /* «أبلغ عن خطأ» for exam questions, with a stable number such as e:2:tf:6 (batch 7, note 17) */
-function exId(kind, text){
-  for(const [lv, L] of Object.entries(EXAM.levels)){ const arr = L[kind] || []; const i = arr.findIndex(x => (Array.isArray(x) ? x[0] : x && (x.ref || x.w || x.t)) === text); if(i >= 0) return 'e:' + lv + ':' + kind + ':' + i; }
+function exId(kind, text, rule){ // rule: for «ext», the passage's first rule, since levels 1 and 2 share passage names (feedback 25/12)
+  for(const [lv, L] of Object.entries(EXAM.levels)){ const arr = L[kind] || []; const i = arr.findIndex(x => (Array.isArray(x) ? x[0] : x && (x.ref || x.w || x.t)) === text && (!rule || (x.r || []).some(r => r[0] === rule))); if(i >= 0) return 'e:' + lv + ':' + kind + ':' + i; }
   if(kind === 'mcq') for(const c of DATA){ const i = c.questions.findIndex(q => q.q === text || q.q.replace(/[؟?]\s*$/, '') + ':' === text); if(i >= 0) return 'b:' + c.id + ':' + i; }
   return '';
 }
-const exRep = (kind, text, extra) => el('button', { type:'button', class:'rz-link ex-rep', on:{ click:() => RZ.report(Object.assign({ 'رقم السؤال': exId(kind, text), 'المكان': 'اختبر استعدادك', 'السؤال': text }, extra || {})) } }, '✎ ملاحظة على هذا السؤال');
+const exRep = (kind, text, extra, rule) => el('button', { type:'button', class:'rz-link ex-rep', on:{ click:() => RZ.report(Object.assign({ 'رقم السؤال': exId(kind, text, rule), 'المكان': 'اختبر استعدادك', 'السؤال': text }, extra || {})) } }, '✎ ملاحظة على هذا السؤال');
 /* ---------- paper ---------- */
 function examPaper(lv){
   let P = ls.get(EX_KEY, null);
@@ -426,7 +426,7 @@ function examPaper(lv){
         if(graded){ const good = wi != null && ok.includes(wi); if(good) score += per; row.classList.add(good ? 'good' : 'bad');
           list.append(row); if(!good) list.append(el('div', { class:'ex-fix' }, 'من أمثلته في المقطع: ' + [...new Set(ok.map(i => p.x.w[i]))].slice(0, 3).join('، '))); }
         else list.append(row); });
-      s5.append(list); if(graded) s5.append(exRep('ext', p.x.ref, { 'المقطع': p.x.ref }));
+      s5.append(list); if(graded) s5.append(exRep('ext', p.x.ref, { 'المقطع': p.x.ref }, p.r[0][0]));
     } else {
       const per = p.m / p.items.length, mine = A.ana[pi] || (A.ana[pi] = {});
       s5.append(el('p', { style:'margin:0' }, p.t + ' فيما يأتي:', el('span', { class:'rz-badge plain', style:'margin-inline-start:6px' }, exAR(p.m))));
